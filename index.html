@@ -1,0 +1,1452 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+</head>
+<body>
+<title>Karting – Statistik</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800;900&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: Stadionheft / Scoreboard — unified with Reisen & Events dashboards. */
+:root{
+  --bg:#F1F4EE; --panel:#FFFFFF; --panel2:#E6EBE3; --ink:#13201A; --muted:#56655C; --line:#D0D8CD;
+  --accent:#A35905; --accent-soft:#F6E5CC; --pitch:#2B7748; --pitch-soft:#D9EADC; --hl:#174A2B;
+  --race:#3B5B92; --race-soft:#DCE6F6; --loss:#B23B2E; --loss-soft:#F5DEDA; --draw:#8B948E;
+  --purple:#6D42B8; --purple-soft:#EAE2FA;
+  --board:#0F1713; --board-2:#16201B; --board-ink:#F3F0E6; --board-muted:#AEB9B1; --board-amber:#F3AE3F; --board-line:#27342D;
+  --f-display:"Big Shoulders Display","Arial Narrow","Roboto Condensed",Impact,sans-serif;
+  --f-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --drv-huy:#1F8A52; --drv-ben:#C43E31; --drv-con:#B86B04; --drv-tim:#2F5EA8; --drv-tom:#7C46C6; --drv-ari:#C75B12; --drv-rob:#B8327A;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0C1210; --panel:#141C18; --panel2:#1B2520; --ink:#E3EAE5; --muted:#94A299; --line:#28342E;
+  --accent:#F0A93B; --accent-soft:#3A2B14; --pitch:#5DBD86; --pitch-soft:#183022; --hl:#B4EBC9;
+  --race:#8DAEE6; --race-soft:#1A273D; --loss:#EF7E71; --loss-soft:#3A1E1A; --draw:#8F9A94;
+  --purple:#B794F4; --purple-soft:#2B2040;
+  --board:#070C0A; --board-2:#101814; --board-line:#1F2A24; color-scheme:dark;
+  --drv-huy:#5DBD86; --drv-ben:#EF7E71; --drv-con:#F3AE3F; --drv-tim:#7CB3F0; --drv-tom:#B794F4; --drv-ari:#FB923C; --drv-rob:#F472B6;
+}}
+:root[data-theme="dark"]{
+  --bg:#0C1210; --panel:#141C18; --panel2:#1B2520; --ink:#E3EAE5; --muted:#94A299; --line:#28342E;
+  --accent:#F0A93B; --accent-soft:#3A2B14; --pitch:#5DBD86; --pitch-soft:#183022; --hl:#B4EBC9;
+  --race:#8DAEE6; --race-soft:#1A273D; --loss:#EF7E71; --loss-soft:#3A1E1A; --draw:#8F9A94;
+  --purple:#B794F4; --purple-soft:#2B2040;
+  --board:#070C0A; --board-2:#101814; --board-line:#1F2A24; color-scheme:dark;
+  --drv-huy:#5DBD86; --drv-ben:#EF7E71; --drv-con:#F3AE3F; --drv-tim:#7CB3F0; --drv-tom:#B794F4; --drv-ari:#FB923C; --drv-rob:#F472B6;
+}
+
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.55 var(--f-body);-webkit-font-smoothing:antialiased}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--board)}
+.wrap{max-width:1120px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+a{color:inherit}
+.mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.ctr{text-align:center}
+
+/* ---------- Scoreboard Hero ---------- */
+.board{background:var(--board);color:var(--board-ink)}
+.board .wrap{padding-block:32px 26px;display:grid;gap:20px}
+.board .topbar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px}
+.kicker{font:500 12px/1.3 var(--f-mono);letter-spacing:.12em;text-transform:uppercase;color:var(--board-amber);margin:0}
+.top-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.share-btn{font:600 12px/1 var(--f-mono);letter-spacing:.05em;text-transform:uppercase;padding:8px 13px;border-radius:999px;border:1px solid var(--board-line);background:var(--board-2);color:var(--board-ink);cursor:pointer;white-space:nowrap;transition:border-color .15s,color .15s}
+.share-btn:hover{border-color:var(--board-amber);color:var(--board-amber)}
+.app-sw{display:inline-flex;gap:3px;padding:3px;border-radius:999px;background:var(--board-2);border:1px solid var(--board-line)}
+.app-sw a{font:600 12px/1 var(--f-mono);letter-spacing:.06em;text-transform:uppercase;text-decoration:none;padding:7px 14px;border-radius:999px;color:var(--board-muted);transition:background .15s,color .15s}
+.app-sw a:hover{color:var(--board-ink)}
+.app-sw a.on{background:var(--board-amber);color:#0B120E}
+
+.hero-top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px;align-items:end}
+@media (max-width:760px){.hero-top{grid-template-columns:1fr}}
+h1{font:900 clamp(48px,8.6vw,96px)/.88 var(--f-display);text-transform:uppercase;margin:6px 0 12px;letter-spacing:.004em;text-wrap:balance}
+h1 .amb{color:var(--board-amber)}
+h1 .grn{color:#5DBD86}
+.board .sub{max-width:62ch;color:var(--board-muted);margin:0;font-size:14.5px}
+
+.tickets{display:grid;gap:10px;align-content:end;min-width:260px}
+.ticket{position:relative;background:var(--board-2);border:1px solid var(--board-line);border-radius:8px;padding:13px 18px 13px 22px;display:grid;gap:3px}
+.ticket::before{content:"";position:absolute;left:-9px;top:calc(50% - 8px);width:16px;height:16px;border-radius:50%;background:var(--board)}
+.ticket.next{background:transparent;border-style:dashed}
+.ticket.next .t-l{color:var(--board-amber)}
+.ticket .t-l{font:500 11px/1.2 var(--f-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--board-muted)}
+.ticket .t-s{font:800 28px/1 var(--f-display);text-transform:uppercase;color:var(--board-ink);letter-spacing:.01em}
+.ticket .t-s b{color:var(--board-amber);font-weight:900}
+.ticket .t-s .grn{color:#5DBD86}
+.ticket .t-m{font-size:12.5px;color:var(--board-muted);font-family:var(--f-mono)}
+
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:1px;background:var(--board-line);border:1px solid var(--board-line);border-radius:6px;overflow:hidden}
+.tile{background:var(--board);padding:13px 15px 11px}
+.tile b{display:block;font:800 40px/1 var(--f-display);color:var(--board-amber);font-variant-numeric:tabular-nums;letter-spacing:.01em}
+.tile b.grn{color:#5DBD86}
+.tile span{display:block;margin-top:5px;font:500 11px/1.3 var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--board-muted)}
+
+.ybar{display:flex;gap:6px;overflow-x:auto;padding-top:14px;border-top:1px solid var(--board-line);scrollbar-width:none;align-items:center}
+.ybar::-webkit-scrollbar{display:none}
+.ybar-lbl{flex:none;font:600 11px/1 var(--f-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--board-muted);margin-right:4px}
+.ypill{flex:none;font:600 12.5px/1 var(--f-mono);padding:8px 13px;border-radius:999px;border:1px solid var(--board-line);background:var(--board-2);color:var(--board-muted);cursor:pointer;transition:border-color .15s,background .15s,color .15s}
+.ypill:hover{border-color:var(--board-amber);color:var(--board-ink)}
+.ypill[aria-pressed="true"]{background:var(--board-amber);border-color:var(--board-amber);color:#0B120E}
+
+/* ---------- Sticky Nav ---------- */
+.nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:6;background:var(--bg);border-bottom:1px solid var(--line)}
+.nav .wrap{display:flex;gap:6px;overflow-x:auto;padding-block:10px;scrollbar-width:none;align-items:center}
+.nav .wrap::-webkit-scrollbar{display:none}
+.nav a{flex:none;font:600 13px/1 var(--f-body);text-decoration:none;padding:8px 13px;border:1px solid var(--line);border-radius:999px;background:var(--panel);color:var(--ink)}
+.nav a:hover{border-color:var(--pitch);color:var(--pitch)}
+.nav-yr{flex:none;margin-left:auto;font:600 12px/1 var(--f-mono);padding:7px 11px;border-radius:999px;border:1px solid var(--accent);background:var(--accent-soft);color:var(--accent);cursor:pointer;display:none;white-space:nowrap}
+.nav-yr.on{display:inline-flex;align-items:center;gap:6px}
+
+/* ---------- Sections ---------- */
+main.wrap{padding-bottom:64px}
+.sec{padding-top:52px;scroll-margin-top:58px}
+.sec-h{display:grid;gap:6px;margin-bottom:22px;max-width:74ch}
+.eyebrow{font:500 12px/1.3 var(--f-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--accent);margin:0}
+h2{font:800 clamp(36px,5.2vw,56px)/.92 var(--f-display);text-transform:uppercase;margin:0;letter-spacing:.005em}
+h3{font:800 22px/1.05 var(--f-display);text-transform:uppercase;letter-spacing:.02em;margin:0}
+.lede{color:var(--muted);margin:0;max-width:68ch;font-size:14.5px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:18px 20px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));gap:20px}
+.grid2>*{min-width:0}
+
+/* ---------- Track Overview Cards ---------- */
+.track-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
+.tcard{background:var(--panel);border:1px solid var(--line);border-top:3px solid var(--accent);border-radius:8px;padding:18px 20px;display:grid;gap:10px;transition:border-color .15s}
+.tcard.win{border-top-color:var(--pitch)}
+.tcard-top{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.tcard-name{font:800 28px/1 var(--f-display);text-transform:uppercase;letter-spacing:.01em}
+.tcard-meta{font:500 12px/1.2 var(--f-mono);color:var(--muted)}
+.tcard-pb{font:800 34px/1 var(--f-mono);letter-spacing:-.02em;color:var(--accent)}
+.tcard-pb.win{color:var(--pitch)}
+.tcard-rows{padding-top:10px;border-top:1px solid var(--line);display:grid;gap:6px;font-size:13.5px}
+.tcard-row{display:flex;justify-content:space-between;gap:10px;color:var(--muted)}
+.tcard-row strong{color:var(--ink);font-family:var(--f-mono);font-weight:600}
+.tcard-row .good{color:var(--pitch)}
+
+/* ---------- 4 Key Highlights ---------- */
+.insights{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+@media (max-width:940px){.insights{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:540px){.insights{grid-template-columns:1fr}}
+.insight{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--pitch);border-radius:8px;padding:15px 17px}
+.insight.amb{border-left-color:var(--accent)}
+.insight.blue{border-left-color:var(--race)}
+.insight.purp{border-left-color:var(--purple)}
+.insight h3{font:800 22px/1.05 var(--f-display);text-transform:uppercase;margin-bottom:6px;letter-spacing:.015em}
+.insight p{font-size:13.5px;color:var(--muted);margin:0;line-height:1.48}
+.insight strong{color:var(--ink)}
+
+/* ---------- Controls & Pills ---------- */
+.controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+input[type=search],select{font:inherit;font-size:14px;height:36px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);min-width:0;max-width:100%}
+select{padding-right:32px;appearance:none;-webkit-appearance:none;cursor:pointer;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='none' stroke='%238B948E' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round' d='M2.5 4.5 6 8l3.5-3.5'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 11px center}
+select:hover,input[type=search]:focus{border-color:var(--pitch);outline:none}
+input[type=search]{flex:1 1 200px}
+.pills{display:flex;flex-wrap:wrap;gap:6px}
+.pill{font:600 12.5px/1 var(--f-body);height:32px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--panel2);color:var(--muted);cursor:pointer;transition:all .14s}
+.pill:hover{border-color:var(--pitch);color:var(--ink)}
+.pill.active{background:var(--pitch);border-color:var(--pitch);color:#fff}
+.pill.alt.active{background:var(--accent);border-color:var(--accent);color:#fff}
+.swap-btn{height:36px;padding:0 11px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:700 15px/1 var(--f-mono);cursor:pointer}
+.swap-btn:hover{border-color:var(--pitch);color:var(--pitch)}
+.count{font:500 12px var(--f-mono);color:var(--muted)}
+
+/* ---------- Comparison Studio ---------- */
+.h2h-strip{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin-bottom:14px}
+@media (max-width:860px){.h2h-strip{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:480px){.h2h-strip{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.h2h-mini{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:9px 11px;cursor:pointer;transition:border-color .14s,background .14s}
+.h2h-mini:hover,.h2h-mini.active{border-color:var(--pitch);background:var(--pitch-soft)}
+.h2h-mini-top{display:flex;justify-content:space-between;align-items:baseline;font-size:13.5px;font-weight:700;margin-bottom:6px}
+.h2h-mini-bar{height:5px;border-radius:99px;background:var(--loss-soft);overflow:hidden;display:flex}
+.h2h-mini-bar .w{background:var(--pitch);height:100%}
+.h2h-mini-bar .l{background:var(--loss);height:100%;opacity:.82}
+
+.cmp-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin-bottom:14px}
+.cmp-bar label{font:600 11px/1 var(--f-mono);text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.cmp-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:14px}
+@media (max-width:760px){.cmp-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.cmp-kpi{background:var(--panel2);border:1px solid var(--line);border-top:3px solid var(--line);border-radius:6px;padding:11px 13px}
+.cmp-kpi .k-lbl{font:600 11px/1.2 var(--f-mono);text-transform:uppercase;letter-spacing:.07em;color:var(--muted)}
+.cmp-kpi .k-val{font:800 28px/1.05 var(--f-display);margin-top:4px;letter-spacing:.01em}
+.cmp-kpi .k-val.mono-val{font:700 20px/1.2 var(--f-mono)}
+.cmp-kpi .k-sub{font-size:12px;color:var(--muted);margin-top:3px}
+.cmp-subcard{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin-bottom:16px}
+.delta-a{color:var(--pitch);font-weight:700}
+.delta-b{color:var(--loss);font-weight:700}
+
+/* ---------- Charts & Tooltip ---------- */
+.card-hdr{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
+.chart-box{position:relative;width:100%;overflow-x:auto}
+svg{display:block;width:100%;height:auto}
+.legend{display:flex;flex-wrap:wrap;gap:13px;margin-top:10px;font-size:12.5px;color:var(--muted)}
+.legend-item{display:inline-flex;align-items:center;gap:6px}
+.dot{width:9px;height:9px;border-radius:50%;display:inline-block}
+
+#tooltip{
+  position:fixed;pointer-events:none;z-index:999;background:var(--board);color:var(--board-ink);
+  border:1px solid var(--board-amber);border-radius:8px;padding:8px 12px;font-size:12.5px;
+  box-shadow:0 12px 28px rgba(0,0,0,.42);opacity:0;transition:opacity .1s;max-width:270px;
+}
+#tooltip .tt-title{font-weight:700;margin-bottom:3px;color:var(--board-amber)}
+#tooltip .tt-row{color:var(--board-ink);font-family:var(--f-mono);font-size:11.5px;line-height:1.45}
+
+/* ---------- Tables & Inline Accordions ---------- */
+.tbl-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{font:600 11px/1.2 var(--f-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);text-align:left;padding:10px 10px;border-bottom:1px solid var(--line);white-space:nowrap;background:var(--panel)}
+th.sort{cursor:pointer;user-select:none}
+th.sort:hover{color:var(--ink)}
+td{padding:9px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+tbody tr:last-child td{border-bottom:0}
+td.note-cell{white-space:normal;color:var(--muted);font-size:12.5px;max-width:200px}
+tr.clickable{cursor:pointer;transition:background .12s}
+tr.clickable:hover{background:var(--panel2)}
+tr.huy-row{background:var(--pitch-soft)}
+tr.huy-row:hover{filter:brightness(.98)}
+tr.open-row{background:var(--panel2)}
+.chev{display:inline-block;width:16px;color:var(--accent);font-weight:700}
+
+.tag{display:inline-block;padding:2px 8px;border-radius:999px;font:700 11.5px/1.3 var(--f-mono)}
+.tag.p1{background:var(--pitch-soft);color:var(--pitch)}
+.tag.pod{background:var(--accent-soft);color:var(--accent)}
+.tag.mid{background:var(--panel2);color:var(--muted)}
+.best-pill{display:inline-block;padding:2px 7px;border-radius:6px;border:1.5px solid var(--pitch);background:var(--pitch-soft);color:var(--pitch);font:700 13px/1.2 var(--f-mono)}
+.rnd-badge{display:inline-block;margin-left:5px;font:500 11px/1 var(--f-mono);color:var(--muted)}
+
+tr.acc-row td{background:var(--panel2);padding:14px 16px;white-space:normal;border-bottom:2px solid var(--line)}
+.acc-inner{display:grid;grid-template-columns:1.15fr 1fr;gap:16px;align-items:start}
+@media (max-width:820px){.acc-inner{grid-template-columns:1fr}}
+.lap-cmp-wrap{max-height:270px;overflow-y:auto;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
+.lap-cmp-tbl{width:100%;border-collapse:collapse;font-size:12.5px}
+.lap-cmp-tbl th{padding:6px 9px;font-size:10.5px;position:sticky;top:0;background:var(--panel)}
+.lap-cmp-tbl td{padding:5px 9px;border-bottom:1px solid var(--line)}
+.lap-cmp-tbl tr:last-child td{border-bottom:0}
+.win-cell{background:var(--pitch-soft);color:var(--pitch);font-weight:700}
+
+.lap-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.lap-chip{font:500 12px/1.2 var(--f-mono);padding:4px 8px;border-radius:6px;background:var(--panel);border:1px solid var(--line)}
+.lap-chip.best{background:var(--pitch-soft);border-color:var(--pitch);color:var(--pitch);font-weight:700}
+.lap-chip.outlier{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+
+.empty-msg{color:var(--muted);font-size:14px;padding:18px 4px;margin:0}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+
+<div id="tooltip" role="status" aria-live="polite"></div>
+
+<header class="board" id="top">
+  <div class="wrap">
+    <div class="topbar">
+      <p class="kicker" id="hero-kicker">Nguyen Tuan Huy Do · Karting</p>
+      <div class="top-actions">
+        <button type="button" class="share-btn" id="btn-export-png" title="9:16 Story-Karte als PNG herunterladen">↓ Card: All-Time</button>
+        <button type="button" class="share-btn" id="btn-theme" title="Hell / Dunkel umschalten">◐ Theme</button>
+        <div class="app-sw" role="navigation" aria-label="Dashboard wechseln">
+          <a href="https://huydovisuals.github.io/reisen/">Reisen</a>
+          <a href="https://huydovisuals.github.io/events/">Events</a>
+          <a class="on" href="https://huydovisuals.github.io/karting/" aria-current="page">Karting</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="hero-top">
+      <div>
+        <h1>
+          <span class="grn"><span id="h-runs">—</span> Läufe.</span><br>
+          <span class="amb"><span id="h-laps">—</span> Runden.</span><br>
+          <span id="h-tracks">—</span> Strecken.
+        </h1>
+        <p class="sub" id="h-sub">—</p>
+      </div>
+      <div class="tickets">
+        <div class="ticket" id="ticket-latest" aria-label="Letzter Lauf"></div>
+        <div class="ticket next" id="ticket-record" aria-label="Strecken-Bestzeiten"></div>
+      </div>
+    </div>
+
+    <div class="tiles" id="hero-tiles"></div>
+    <div class="ybar" id="year-bar" role="group" aria-label="Jahresfilter (Passport)"></div>
+  </div>
+</header>
+
+<nav class="nav" aria-label="Abschnitte">
+  <div class="wrap">
+    <a href="#strecken">Strecken</a>
+    <a href="#highlights">Highlights</a>
+    <a href="#vergleich">Direkt-Vergleich</a>
+    <a href="#verlauf">Verlauf &amp; Konstanz</a>
+    <a href="#fahrer">Fahrer</a>
+    <a href="#laeufe">Alle Läufe</a>
+    <button type="button" class="nav-yr" id="nav-yr-reset" title="Jahresfilter zurücksetzen"></button>
+  </div>
+</nav>
+
+<main class="wrap">
+
+  <section class="sec" id="strecken">
+    <div class="sec-h">
+      <p class="eyebrow">Bestzeiten &amp; Fortschritt</p>
+      <h2>Strecken</h2>
+      <p class="lede">Persönliche Bestzeit, Entwicklung vom ersten Lauf bis zum Rekord und Vergleich mit der Gruppen-Bestzeit auf jeder Strecke.</p>
+    </div>
+    <div class="track-cards" id="trackCards"></div>
+  </section>
+
+  <section class="sec" id="highlights">
+    <div class="sec-h">
+      <p class="eyebrow">Kennzahlen</p>
+      <h2>Highlights</h2>
+    </div>
+    <div class="insights" id="insightsGrid"></div>
+  </section>
+
+  <section class="sec" id="vergleich">
+    <div class="sec-h">
+      <p class="eyebrow">Head-to-Head</p>
+      <h2>Direkt-Vergleich</h2>
+      <p class="lede">Wähle zwei Fahrer und tippe auf einen gemeinsamen Lauf (oder Balken), um den Runde-für-Runde-Vergleich direkt aufzuklappen.</p>
+    </div>
+    <div class="panel">
+      <div class="h2h-strip" id="h2hStrip"></div>
+      <div class="cmp-bar">
+        <label for="cmpA">Fahrer A</label>
+        <select id="cmpA"></select>
+        <button type="button" class="swap-btn" id="btnSwap" title="Fahrer tauschen">⇄</button>
+        <label for="cmpB">Fahrer B</label>
+        <select id="cmpB"></select>
+        <label for="cmpTrack">Strecke</label>
+        <select id="cmpTrack"></select>
+        <span class="count" id="cmpInfo" style="margin-left:auto"></span>
+      </div>
+      <div class="cmp-kpis" id="cmpKpis"></div>
+      <div class="cmp-subcard">
+        <div class="card-hdr" style="margin-bottom:8px">
+          <h3 id="cmpDeltaTitle">Bestzeit-Delta</h3>
+        </div>
+        <div class="chart-box" id="cmpDeltaChart"></div>
+      </div>
+      <div class="tbl-wrap" id="cmpTable"></div>
+    </div>
+  </section>
+
+  <section class="sec" id="verlauf">
+    <div class="sec-h">
+      <p class="eyebrow">Pace &amp; Präzision</p>
+      <h2>Verlauf &amp; Konstanz</h2>
+      <p class="lede">Entwicklung der Rundenbestzeiten pro Strecke sowie Streuung (Standardabweichung) auf sauberen Runden innerhalb von +5 s zur Lauf-Bestzeit.</p>
+    </div>
+    <div class="grid2">
+      <div class="panel">
+        <div class="card-hdr">
+          <h3>Strecken-Verlauf</h3>
+          <div class="controls">
+            <div class="pills" id="trackTabs"></div>
+            <button type="button" class="pill alt active" id="topToggle">Top-Gruppe</button>
+          </div>
+        </div>
+        <div class="chart-box" id="trackChart"></div>
+        <div class="legend" id="trackLegend"></div>
+      </div>
+
+      <div class="panel">
+        <div class="card-hdr">
+          <h3>Konstanz-Entwicklung</h3>
+          <select id="sdDriver" aria-label="Fahrer für Konstanz-Chart"></select>
+        </div>
+        <div class="chart-box" id="consistencyChart"></div>
+        <div class="legend">
+          <span class="legend-item"><span class="dot" style="background:var(--accent)"></span>Streuung saubere Runden (SD)</span>
+          <span class="legend-item"><span class="dot" style="background:var(--pitch)"></span>&lt; 0,70 s (Uhrwerk)</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="fahrer">
+    <div class="sec-h">
+      <p class="eyebrow">Leaderboard</p>
+      <h2>Fahrer-Vergleich</h2>
+      <p class="lede">Bestzeiten je Strecke, Einsätze und Podien aller Gruppen-Fahrer. Klicke auf einen Fahrer, um das 1-vs.-1-Duell gegen Huy zu öffnen.</p>
+    </div>
+    <div class="tbl-wrap" id="driversTable"></div>
+  </section>
+
+  <section class="sec" id="laeufe">
+    <div class="sec-h">
+      <p class="eyebrow">Archiv</p>
+      <h2>Alle Läufe &amp; Einzelrunden</h2>
+      <p class="lede">Tippe auf eine Zeile, um alle Einzelrunden, Median-Pace und Ausreißer des Laufs einzublenden.</p>
+    </div>
+    <div class="controls" style="margin-bottom:12px">
+      <select id="filterTrack" aria-label="Strecke filtern"></select>
+      <select id="filterDriver" aria-label="Fahrer filtern"></select>
+      <input type="search" id="filterQuery" placeholder="Suche nach Datum, Kart, Notiz …" aria-label="Läufe durchsuchen">
+      <span class="count" id="sessionCount"></span>
+    </div>
+    <div class="tbl-wrap" id="sessionsTable"></div>
+  </section>
+
+</main>
+
+<script id="data" type="application/json">{"meta":{"stand":"29. Dezember 2026","year_min":"2019","year_max":"2023","years":["2019","2022","2023"],"events":5,"tracks":["Erzgebirgsring","Stettin","Coswig"],"drivers":["Huy","Benjamin","Conrad","Arian","Tim","Robin","Tom"],"sessions_count":53,"huy_sessions":16,"huy_laps":211,"huy_p1":2,"huy_podiums":11,"total_individual_laps":400,"first_date":"2019-05-17","last_date":"2023-08-22"},"tracks":["Erzgebirgsring","Stettin","Coswig"],"drivers":["Huy","Benjamin","Conrad","Arian","Tim","Robin","Tom"],"sessions":[{"id":0,"date":"2019-05-17","track":"Erzgebirgsring","run":"Lauf 1","driver":"Benjamin","kart":4,"pos":1,"total":2,"rnd":8,"best":68.65,"avg":70.75,"best_lap":7,"gap_p1":0.0,"session_p1":68.65,"start_time":"16:39:11","notes":"","source":"Kartfahren_17.05.2019.jpeg","laps":[71.94,70.82,68.82,68.88,71.78,71.56,68.65,73.55],"clean":{"clean_count":8,"total":8,"sd":1.797,"median":71.19}},{"id":1,"date":"2019-05-17","track":"Erzgebirgsring","run":"Lauf 1","driver":"Huy","kart":20,"pos":2,"total":2,"rnd":7,"best":77.8,"avg":83.617,"best_lap":6,"gap_p1":9.15,"session_p1":68.65,"start_time":"16:39:11","notes":"","source":"Kartfahren_17.05.2019.jpeg","laps":[88.47,87.37,85.49,82.1,80.72,77.8,83.37],"clean":{"clean_count":3,"total":7,"sd":2.195,"median":80.72}},{"id":2,"date":"2019-05-17","track":"Erzgebirgsring","run":"Lauf 2","driver":"Benjamin","kart":4,"pos":1,"total":2,"rnd":8,"best":67.96,"avg":71.575,"best_lap":6,"gap_p1":0.0,"session_p1":67.96,"start_time":"17:19:42","notes":"","source":"Kartfahren_17.05.2019.jpeg","laps":[76.15,75.86,75.23,70.08,68.35,67.96,68.01,70.96],"clean":{"clean_count":5,"total":8,"sd":1.366,"median":68.35}},{"id":3,"date":"2019-05-17","track":"Erzgebirgsring","run":"Lauf 2","driver":"Huy","kart":20,"pos":2,"total":2,"rnd":8,"best":73.89,"avg":75.968,"best_lap":5,"gap_p1":5.93,"session_p1":67.96,"start_time":"17:19:42","notes":"","source":"Kartfahren_17.05.2019.jpeg","laps":[76.27,76.26,75.38,76.26,73.89,74.96,73.99,80.73],"clean":{"clean_count":7,"total":8,"sd":1.05,"median":75.38}},{"id":4,"date":"2019-05-17","track":"Erzgebirgsring","run":"Lauf 3","driver":"Benjamin","kart":4,"pos":1,"total":2,"rnd":9,"best":64.8,"avg":66.673,"best_lap":3,"gap_p1":0.0,"session_p1":64.8,"start_time":"18:05:45","notes":"","source":"Kartfahren_17.05.2019.jpeg","laps":[67.48,68.12,64.8,65.68,66.12,64.96,66.54,66.96,69.4],"clean":{"clean_count":9,"total":9,"sd":1.501,"median":66.54}},{"id":5,"date":"2019-05-17","track":"Erzgebirgsring","run":"Lauf 3","driver":"Huy","kart":20,"pos":2,"total":2,"rnd":8,"best":70.1,"avg":70.882,"best_lap":4,"gap_p1":5.3,"session_p1":64.8,"start_time":"18:05:45","notes":"","source":"Kartfahren_17.05.2019.jpeg","laps":[71.01,72.66,70.92,70.1,70.8,70.19,70.33,71.05],"clean":{"clean_count":8,"total":8,"sd":0.811,"median":70.86}},{"id":6,"date":"2022-06-05","track":"Erzgebirgsring","run":"Lauf 1","driver":"Benjamin","kart":29,"pos":8,"total":22,"rnd":9,"best":62.745,"avg":67.816,"best_lap":8,"gap_p1":4.822,"session_p1":57.923,"start_time":"14:49:44","notes":"","source":"Kartfahren_05.06.2022.pdf","laps":[65.639,68.824,71.418,66.704,66.653,66.329,63.655,62.745,78.379],"clean":{"clean_count":6,"total":9,"sd":1.686,"median":65.984}},{"id":7,"date":"2022-06-05","track":"Erzgebirgsring","run":"Lauf 1","driver":"Conrad","kart":20,"pos":14,"total":22,"rnd":8,"best":66.685,"avg":70.368,"best_lap":4,"gap_p1":8.762,"session_p1":57.923,"start_time":"14:49:44","notes":"","source":"Kartfahren_05.06.2022.pdf","laps":[73.627,71.338,68.561,66.685,68.074,74.029,69.458,71.168],"clean":{"clean_count":6,"total":8,"sd":1.817,"median":69.01}},{"id":8,"date":"2022-06-05","track":"Erzgebirgsring","run":"Lauf 1","driver":"Huy","kart":27,"pos":15,"total":22,"rnd":8,"best":67.004,"avg":71.567,"best_lap":4,"gap_p1":9.081,"session_p1":57.923,"start_time":"14:49:44","notes":"","source":"Kartfahren_05.06.2022.pdf","laps":[77.61,70.797,74.821,67.004,71.416,68.168,67.105,75.615],"clean":{"clean_count":5,"total":8,"sd":2.079,"median":68.168}},{"id":9,"date":"2022-06-05","track":"Erzgebirgsring","run":"Lauf 1","driver":"Arian","kart":28,"pos":20,"total":22,"rnd":6,"best":79.746,"avg":83.577,"best_lap":6,"gap_p1":21.823,"session_p1":57.923,"start_time":"14:49:44","notes":"","source":"Kartfahren_05.06.2022.pdf","laps":[87.937,84.509,83.182,82.539,83.551,79.746],"clean":{"clean_count":5,"total":6,"sd":1.801,"median":83.182}},{"id":10,"date":"2022-06-05","track":"Erzgebirgsring","run":"Lauf 1","driver":"Robin","kart":68,"pos":22,"total":22,"rnd":4,"best":87.71,"avg":136.175,"best_lap":4,"gap_p1":29.787,"session_p1":57.923,"start_time":"14:49:44","notes":"","source":"Kartfahren_05.06.2022.pdf","laps":[262.208,94.403,100.381,87.71],"clean":{"clean_count":1,"total":4,"sd":0.0,"median":87.71}},{"id":11,"date":"2022-06-05","track":"Erzgebirgsring","run":"Lauf 2","driver":"Benjamin","kart":20,"pos":10,"total":26,"rnd":10,"best":62.27,"avg":65.872,"best_lap":9,"gap_p1":5.335,"session_p1":56.935,"start_time":"15:34:08","notes":"","source":"Kartfahren_05.06.2022.pdf","laps":[64.279,63.543,65.774,62.291,62.713,64.612,62.285,63.376,62.27,87.581],"clean":{"clean_count":9,"total":10,"sd":1.229,"median":63.376}},{"id":12,"date":"2022-06-05","track":"Erzgebirgsring","run":"Lauf 2","driver":"Conrad","kart":78,"pos":12,"total":26,"rnd":9,"best":62.411,"avg":64.547,"best_lap":4,"gap_p1":5.476,"session_p1":56.935,"start_time":"15:34:08","notes":"","source":"Kartfahren_05.06.2022.pdf","laps":[65.584,65.926,65.83,62.411,63.026,64.835,65.065,65.018,63.231],"clean":{"clean_count":9,"total":9,"sd":1.314,"median":65.018}},{"id":13,"date":"2022-06-05","track":"Erzgebirgsring","run":"Lauf 2","driver":"Huy","kart":49,"pos":15,"total":26,"rnd":9,"best":63.227,"avg":65.535,"best_lap":4,"gap_p1":6.292,"session_p1":56.935,"start_time":"15:34:08","notes":"","source":"Kartfahren_05.06.2022.pdf","laps":[64.902,64.976,66.531,63.227,63.357,64.347,65.384,66.873,70.214],"clean":{"clean_count":8,"total":9,"sd":1.323,"median":64.939}},{"id":14,"date":"2022-06-05","track":"Erzgebirgsring","run":"Lauf 2","driver":"Arian","kart":27,"pos":23,"total":26,"rnd":7,"best":70.646,"avg":82.479,"best_lap":1,"gap_p1":13.711,"session_p1":56.935,"start_time":"15:34:08","notes":"","source":"Kartfahren_05.06.2022.pdf","laps":[70.646,83.198,78.523,79.332,85.42,79.883,100.354],"clean":{"clean_count":1,"total":7,"sd":0.0,"median":70.646}},{"id":15,"date":"2022-06-05","track":"Erzgebirgsring","run":"Lauf 2","driver":"Robin","kart":75,"pos":25,"total":26,"rnd":7,"best":79.778,"avg":90.216,"best_lap":5,"gap_p1":22.843,"session_p1":56.935,"start_time":"15:34:08","notes":"","source":"Kartfahren_05.06.2022.pdf","laps":[99.805,89.055,91.984,80.579,79.778,84.373,105.939],"clean":{"clean_count":3,"total":7,"sd":2.455,"median":80.579}},{"id":16,"date":"2022-06-05","track":"Erzgebirgsring","run":"Lauf 3","driver":"Conrad","kart":68,"pos":6,"total":14,"rnd":14,"best":60.084,"avg":62.154,"best_lap":12,"gap_p1":2.632,"session_p1":57.452,"start_time":"16:16:18","notes":"","source":"Kartfahren_05.06.2022.pdf","laps":[62.731,62.53,62.255,62.391,63.856,63.17,61.373,63.694,61.422,61.656,60.43,60.084,61.719,62.842],"clean":{"clean_count":14,"total":14,"sd":1.115,"median":62.323}},{"id":17,"date":"2022-06-05","track":"Erzgebirgsring","run":"Lauf 3","driver":"Benjamin","kart":26,"pos":8,"total":14,"rnd":14,"best":60.298,"avg":61.766,"best_lap":12,"gap_p1":2.846,"session_p1":57.452,"start_time":"16:16:18","notes":"","source":"Kartfahren_05.06.2022.pdf","laps":[61.584,61.75,61.767,61.236,61.762,62.381,62.367,60.416,61.517,60.379,61.952,60.298,63.417,63.896],"clean":{"clean_count":14,"total":14,"sd":1.049,"median":61.756}},{"id":18,"date":"2022-06-05","track":"Erzgebirgsring","run":"Lauf 3","driver":"Huy","kart":49,"pos":10,"total":14,"rnd":14,"best":61.384,"avg":62.256,"best_lap":11,"gap_p1":3.932,"session_p1":57.452,"start_time":"16:16:18","notes":"","source":"Kartfahren_05.06.2022.pdf","laps":[63.488,63.533,62.127,62.361,61.652,62.322,62.006,62.626,61.664,61.825,61.384,62.206,61.645,62.75],"clean":{"clean_count":14,"total":14,"sd":0.66,"median":62.166}},{"id":19,"date":"2022-06-05","track":"Erzgebirgsring","run":"Lauf 3","driver":"Arian","kart":24,"pos":13,"total":14,"rnd":12,"best":68.935,"avg":75.327,"best_lap":2,"gap_p1":11.483,"session_p1":57.452,"start_time":"16:16:18","notes":"","source":"Kartfahren_05.06.2022.pdf","laps":[83.913,68.935,69.689,71.511,84.746,74.949,73.019,80.532,72.892,71.787,72.963,78.992],"clean":{"clean_count":7,"total":12,"sd":1.649,"median":71.787}},{"id":20,"date":"2022-09-24","track":"Erzgebirgsring","run":"Lauf 1","driver":"Huy","kart":64,"pos":4,"total":9,"rnd":9,"best":59.871,"avg":62.806,"best_lap":6,"gap_p1":1.983,"session_p1":57.888,"start_time":"14:54:53","notes":"GoPro Benjamin","source":"Kartfahren_24.09.2022.pdf","laps":[63.25,61.524,60.918,61.438,60.444,59.871,68.926,65.787,63.093],"clean":{"clean_count":7,"total":9,"sd":1.272,"median":61.438}},{"id":21,"date":"2022-09-24","track":"Erzgebirgsring","run":"Lauf 1","driver":"Conrad","kart":21,"pos":6,"total":9,"rnd":8,"best":60.128,"avg":61.466,"best_lap":5,"gap_p1":2.24,"session_p1":57.888,"start_time":"14:54:53","notes":"GoPro Benjamin","source":"Kartfahren_24.09.2022.pdf","laps":[62.09,62.164,60.39,61.847,60.128,61.414,61.399,62.294],"clean":{"clean_count":8,"total":8,"sd":0.816,"median":61.63}},{"id":22,"date":"2022-09-24","track":"Erzgebirgsring","run":"Lauf 1","driver":"Benjamin","kart":28,"pos":7,"total":9,"rnd":9,"best":60.151,"avg":61.834,"best_lap":6,"gap_p1":2.263,"session_p1":57.888,"start_time":"14:54:53","notes":"GoPro Benjamin","source":"Kartfahren_24.09.2022.pdf","laps":[63.596,60.958,60.885,60.497,62.057,60.151,62.917,60.495,64.95],"clean":{"clean_count":9,"total":9,"sd":1.663,"median":60.958}},{"id":23,"date":"2022-09-24","track":"Erzgebirgsring","run":"Lauf 1","driver":"Arian","kart":73,"pos":9,"total":9,"rnd":8,"best":67.092,"avg":71.742,"best_lap":6,"gap_p1":9.204,"session_p1":57.888,"start_time":"14:54:53","notes":"GoPro Benjamin","source":"Kartfahren_24.09.2022.pdf","laps":[78.106,68.096,71.202,74.637,67.7,67.092,79.172,67.932],"clean":{"clean_count":5,"total":8,"sd":1.61,"median":67.932}},{"id":24,"date":"2022-09-24","track":"Erzgebirgsring","run":"Lauf 2","driver":"Conrad","kart":23,"pos":4,"total":8,"rnd":9,"best":59.587,"avg":61.717,"best_lap":4,"gap_p1":1.462,"session_p1":58.125,"start_time":"15:30:06","notes":"GoPro Huy","source":"Kartfahren_24.09.2022.pdf","laps":[64.399,61.898,64.483,59.587,60.728,62.79,60.487,59.989,61.093],"clean":{"clean_count":9,"total":9,"sd":1.818,"median":61.093}},{"id":25,"date":"2022-09-24","track":"Erzgebirgsring","run":"Lauf 2","driver":"Benjamin","kart":64,"pos":5,"total":8,"rnd":9,"best":59.679,"avg":61.912,"best_lap":8,"gap_p1":1.554,"session_p1":58.125,"start_time":"15:30:06","notes":"GoPro Huy","source":"Kartfahren_24.09.2022.pdf","laps":[62.791,63.273,67.383,60.365,59.846,60.513,61.319,59.679,62.035],"clean":{"clean_count":8,"total":9,"sd":1.355,"median":60.916}},{"id":26,"date":"2022-09-24","track":"Erzgebirgsring","run":"Lauf 2","driver":"Huy","kart":73,"pos":6,"total":8,"rnd":9,"best":60.318,"avg":61.92,"best_lap":8,"gap_p1":2.193,"session_p1":58.125,"start_time":"15:30:06","notes":"GoPro Huy","source":"Kartfahren_24.09.2022.pdf","laps":[63.607,62.105,61.279,61.3,63.371,60.834,60.361,60.318,64.104],"clean":{"clean_count":9,"total":9,"sd":1.446,"median":61.3}},{"id":27,"date":"2022-09-24","track":"Erzgebirgsring","run":"Lauf 2","driver":"Arian","kart":28,"pos":8,"total":8,"rnd":8,"best":69.864,"avg":74.176,"best_lap":4,"gap_p1":11.739,"session_p1":58.125,"start_time":"15:30:06","notes":"GoPro Huy","source":"Kartfahren_24.09.2022.pdf","laps":[72.909,70.788,73.938,69.864,70.152,75.149,70.857,89.748],"clean":{"clean_count":6,"total":8,"sd":1.631,"median":70.822}},{"id":28,"date":"2022-09-24","track":"Erzgebirgsring","run":"Lauf 3","driver":"Huy","kart":23,"pos":1,"total":6,"rnd":10,"best":59.461,"avg":61.794,"best_lap":9,"gap_p1":0.0,"session_p1":59.461,"start_time":"16:08:03","notes":"GoPro Conrad","source":"Kartfahren_24.09.2022.pdf","laps":[60.956,68.225,59.905,60.665,59.939,61.4,60.162,67.303,59.461,59.92],"clean":{"clean_count":8,"total":10,"sd":0.647,"median":60.05}},{"id":29,"date":"2022-09-24","track":"Erzgebirgsring","run":"Lauf 3","driver":"Conrad","kart":75,"pos":2,"total":6,"rnd":10,"best":59.887,"avg":61.375,"best_lap":5,"gap_p1":0.426,"session_p1":59.461,"start_time":"16:08:03","notes":"GoPro Conrad","source":"Kartfahren_24.09.2022.pdf","laps":[60.866,68.825,59.974,60.737,59.887,60.408,60.729,61.589,60.739,59.994],"clean":{"clean_count":9,"total":10,"sd":0.546,"median":60.729}},{"id":30,"date":"2022-09-24","track":"Erzgebirgsring","run":"Lauf 4","driver":"Huy","kart":62,"pos":3,"total":9,"rnd":9,"best":59.598,"avg":65.075,"best_lap":7,"gap_p1":1.185,"session_p1":58.413,"start_time":"16:43:27","notes":"GoPro Benjamin","source":"Kartfahren_24.09.2022.pdf","laps":[61.107,60.136,60.489,59.63,71.77,59.618,59.598,59.885,93.446],"clean":{"clean_count":7,"total":9,"sd":0.564,"median":59.885}},{"id":31,"date":"2022-09-24","track":"Erzgebirgsring","run":"Lauf 4","driver":"Benjamin","kart":69,"pos":4,"total":9,"rnd":9,"best":59.707,"avg":65.103,"best_lap":7,"gap_p1":1.294,"session_p1":58.413,"start_time":"16:43:27","notes":"GoPro Benjamin","source":"Kartfahren_24.09.2022.pdf","laps":[71.127,63.029,61.699,70.904,60.718,61.385,59.707,60.081,77.275],"clean":{"clean_count":6,"total":9,"sd":1.207,"median":61.052}},{"id":32,"date":"2022-09-24","track":"Erzgebirgsring","run":"Lauf 4","driver":"Conrad","kart":66,"pos":9,"total":9,"rnd":7,"best":61.827,"avg":82.214,"best_lap":4,"gap_p1":3.414,"session_p1":58.413,"start_time":"16:43:27","notes":"GoPro Benjamin","source":"Kartfahren_24.09.2022.pdf","laps":[62.662,62.016,169.148,61.827,62.434,63.785,93.629],"clean":{"clean_count":5,"total":7,"sd":0.768,"median":62.434}},{"id":33,"date":"2023-08-17","track":"Stettin","run":"Lauf 1","driver":"Benjamin","kart":22,"pos":1,"total":3,"rnd":15,"best":66.049,"avg":69.576,"best_lap":14,"gap_p1":0.0,"session_p1":66.049,"start_time":"13:01:23","notes":"","source":"Stettin-Karting.pdf","laps":[80.731,71.053,73.392,69.523,68.773,69.52,67.57,67.815,66.801,66.59,66.438,69.58,68.987,66.049,70.815],"clean":{"clean_count":12,"total":15,"sd":1.538,"median":68.294}},{"id":34,"date":"2023-08-17","track":"Stettin","run":"Lauf 1","driver":"Tim","kart":8,"pos":2,"total":3,"rnd":14,"best":67.91,"avg":72.061,"best_lap":9,"gap_p1":1.861,"session_p1":66.049,"start_time":"13:01:23","notes":"","source":"Stettin-Karting.pdf","laps":[83.627,73.584,71.429,80.088,70.671,69.916,75.188,68.889,67.91,68.602,68.474,70.494,70.551,69.427],"clean":{"clean_count":10,"total":14,"sd":1.152,"median":69.672}},{"id":35,"date":"2023-08-17","track":"Stettin","run":"Lauf 1","driver":"Huy","kart":3,"pos":3,"total":3,"rnd":12,"best":74.042,"avg":83.428,"best_lap":6,"gap_p1":7.993,"session_p1":66.049,"start_time":"13:01:23","notes":"","source":"Stettin-Karting.pdf","laps":[129.471,87.312,84.53,81.137,76.735,74.042,74.346,76.407,75.082,86.931,78.685,76.463],"clean":{"clean_count":7,"total":12,"sd":1.609,"median":76.407}},{"id":36,"date":"2023-08-17","track":"Stettin","run":"Lauf 2","driver":"Benjamin","kart":30,"pos":1,"total":3,"rnd":7,"best":66.909,"avg":71.048,"best_lap":3,"gap_p1":0.0,"session_p1":66.909,"start_time":"13:55:05","notes":"","source":"Stettin-Karting.pdf","laps":[77.293,67.25,66.909,68.105,67.818,68.288,81.671],"clean":{"clean_count":5,"total":7,"sd":0.581,"median":67.818}},{"id":37,"date":"2023-08-17","track":"Stettin","run":"Lauf 2","driver":"Tim","kart":21,"pos":2,"total":3,"rnd":7,"best":66.981,"avg":72.576,"best_lap":3,"gap_p1":0.072,"session_p1":66.909,"start_time":"13:55:05","notes":"","source":"Stettin-Karting.pdf","laps":[86.296,67.468,66.981,67.896,68.078,68.988,82.324],"clean":{"clean_count":5,"total":7,"sd":0.749,"median":67.896}},{"id":38,"date":"2023-08-17","track":"Stettin","run":"Lauf 2","driver":"Huy","kart":16,"pos":3,"total":3,"rnd":7,"best":68.008,"avg":72.011,"best_lap":5,"gap_p1":1.099,"session_p1":66.909,"start_time":"13:55:05","notes":"","source":"Stettin-Karting.pdf","laps":[76.549,70.412,70.214,69.394,68.008,76.153,73.348],"clean":{"clean_count":4,"total":7,"sd":1.092,"median":69.804}},{"id":39,"date":"2023-08-17","track":"Stettin","run":"Lauf 3","driver":"Tim","kart":30,"pos":1,"total":3,"rnd":7,"best":66.198,"avg":69.401,"best_lap":5,"gap_p1":0.0,"session_p1":66.198,"start_time":"14:28:30","notes":"","source":"Stettin-Karting.pdf","laps":[82.648,68.213,67.106,67.427,66.198,66.897,67.321],"clean":{"clean_count":6,"total":7,"sd":0.663,"median":67.213}},{"id":40,"date":"2023-08-17","track":"Stettin","run":"Lauf 3","driver":"Benjamin","kart":16,"pos":2,"total":3,"rnd":7,"best":66.929,"avg":70.76,"best_lap":2,"gap_p1":0.731,"session_p1":66.198,"start_time":"14:28:30","notes":"","source":"Stettin-Karting.pdf","laps":[78.948,66.929,69.765,68.771,69.175,68.412,73.322],"clean":{"clean_count":5,"total":7,"sd":1.066,"median":68.771}},{"id":41,"date":"2023-08-17","track":"Stettin","run":"Lauf 3","driver":"Huy","kart":21,"pos":3,"total":3,"rnd":7,"best":68.49,"avg":72.092,"best_lap":3,"gap_p1":2.292,"session_p1":66.198,"start_time":"14:28:30","notes":"","source":"Stettin-Karting.pdf","laps":[80.928,68.569,68.49,68.88,69.357,68.496,79.927],"clean":{"clean_count":5,"total":7,"sd":0.371,"median":68.569}},{"id":42,"date":"2023-08-17","track":"Stettin","run":"Lauf 4","driver":"Benjamin","kart":25,"pos":1,"total":3,"rnd":8,"best":64.397,"avg":68.443,"best_lap":4,"gap_p1":0.0,"session_p1":64.397,"start_time":"15:13:33","notes":"","source":"Stettin-Karting.pdf","laps":[76.888,65.848,65.608,64.397,68.967,67.1,64.923,73.812],"clean":{"clean_count":6,"total":8,"sd":1.661,"median":65.728}},{"id":43,"date":"2023-08-17","track":"Stettin","run":"Lauf 4","driver":"Tim","kart":10,"pos":2,"total":3,"rnd":8,"best":65.639,"avg":70.572,"best_lap":4,"gap_p1":1.242,"session_p1":64.397,"start_time":"15:13:33","notes":"","source":"Stettin-Karting.pdf","laps":[75.424,65.691,65.66,65.639,67.042,67.344,66.206,91.573],"clean":{"clean_count":6,"total":8,"sd":0.756,"median":65.948}},{"id":44,"date":"2023-08-17","track":"Stettin","run":"Lauf 4","driver":"Huy","kart":27,"pos":3,"total":3,"rnd":8,"best":66.539,"avg":67.981,"best_lap":4,"gap_p1":2.142,"session_p1":64.397,"start_time":"15:13:33","notes":"","source":"Stettin-Karting.pdf","laps":[72.15,69.094,67.839,66.539,66.965,67.32,67.095,66.846],"clean":{"clean_count":7,"total":8,"sd":0.856,"median":67.095}},{"id":45,"date":"2023-08-22","track":"Coswig","run":"Lauf 1","driver":"Conrad","kart":1,"pos":1,"total":6,"rnd":42,"best":37.24,"avg":40.49,"best_lap":40,"gap_p1":0.0,"session_p1":37.24,"start_time":"18:30:00","notes":"","source":"Coswig-Karting.pdf","laps":[],"clean":null},{"id":46,"date":"2023-08-22","track":"Coswig","run":"Lauf 1","driver":"Huy","kart":6,"pos":2,"total":6,"rnd":42,"best":37.32,"avg":40.39,"best_lap":39,"gap_p1":0.08,"session_p1":37.24,"start_time":"18:30:00","notes":"","source":"Coswig-Karting.pdf","laps":[],"clean":null},{"id":47,"date":"2023-08-22","track":"Coswig","run":"Lauf 1","driver":"Benjamin","kart":2,"pos":3,"total":6,"rnd":39,"best":37.79,"avg":43.65,"best_lap":28,"gap_p1":0.55,"session_p1":37.24,"start_time":"18:30:00","notes":"","source":"Coswig-Karting.pdf","laps":[],"clean":null},{"id":48,"date":"2023-08-22","track":"Coswig","run":"Lauf 1","driver":"Tom","kart":3,"pos":5,"total":6,"rnd":39,"best":39.03,"avg":42.52,"best_lap":23,"gap_p1":1.79,"session_p1":37.24,"start_time":"18:30:00","notes":"","source":"Coswig-Karting.pdf","laps":[],"clean":null},{"id":49,"date":"2023-08-22","track":"Coswig","run":"Lauf 2","driver":"Huy","kart":8,"pos":1,"total":8,"rnd":44,"best":36.64,"avg":39.2,"best_lap":40,"gap_p1":0.0,"session_p1":36.64,"start_time":"19:33:00","notes":"","source":"Coswig-Karting.pdf","laps":[],"clean":null},{"id":50,"date":"2023-08-22","track":"Coswig","run":"Lauf 2","driver":"Conrad","kart":6,"pos":2,"total":8,"rnd":44,"best":36.68,"avg":39.32,"best_lap":7,"gap_p1":0.04,"session_p1":36.64,"start_time":"19:33:00","notes":"","source":"Coswig-Karting.pdf","laps":[],"clean":null},{"id":51,"date":"2023-08-22","track":"Coswig","run":"Lauf 2","driver":"Benjamin","kart":5,"pos":3,"total":8,"rnd":38,"best":37.32,"avg":40.42,"best_lap":14,"gap_p1":0.68,"session_p1":36.64,"start_time":"19:33:00","notes":"","source":"Coswig-Karting.pdf","laps":[],"clean":null},{"id":52,"date":"2023-08-22","track":"Coswig","run":"Lauf 2","driver":"Tom","kart":1,"pos":4,"total":8,"rnd":43,"best":38.79,"avg":40.85,"best_lap":40,"gap_p1":2.15,"session_p1":36.64,"start_time":"19:33:00","notes":"","source":"Coswig-Karting.pdf","laps":[],"clean":null}]}</script>
+
+<script>
+const DATA = JSON.parse(document.getElementById('data').textContent);
+const ALL_SESSIONS = DATA.sessions;
+const ALL_TRACKS = DATA.tracks;
+const ALL_DRIVERS = DATA.drivers;
+const META = DATA.meta;
+
+const DRIVER_VAR = {
+  Huy: 'var(--drv-huy)',
+  Benjamin: 'var(--drv-ben)',
+  Conrad: 'var(--drv-con)',
+  Tim: 'var(--drv-tim)',
+  Tom: 'var(--drv-tom)',
+  Arian: 'var(--drv-ari)',
+  Robin: 'var(--drv-rob)'
+};
+const FALLBACK_COLORS = ['#22c55e','#f59e0b','#3b82f6','#ec4899','#14b8a6','#a855f7'];
+function drvColor(d) {
+  if (DRIVER_VAR[d]) return DRIVER_VAR[d];
+  const idx = Math.max(0, ALL_DRIVERS.indexOf(d)) % FALLBACK_COLORS.length;
+  return FALLBACK_COLORS[idx];
+}
+const TOP_GROUP = new Set(['Huy', 'Benjamin', 'Conrad', 'Tim', 'Tom']);
+
+const $ = (sel) => document.querySelector(sel);
+const esc = (str) => String(str ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function fmtLap(sec) {
+  if (sec == null) return '–';
+  if (sec < 60) return sec.toFixed(3).replace('.', ',') + ' s';
+  const m = Math.floor(sec / 60);
+  const s = (sec - m * 60).toFixed(3).padStart(6, '0').replace('.', ',');
+  return `${m}:${s}`;
+}
+function fmtDate(d) { const [y,m,day] = d.split('-'); return `${day}.${m}.${y}`; }
+function fmtShortDate(d) { const [y,m,day] = d.split('-'); return `${day}.${m}.${y.slice(2)}`; }
+function fmtDelta(d) { return (d > 0 ? '+' : '') + d.toFixed(3).replace('.', ',') + ' s'; }
+function fmtSD(v) { return '±' + v.toFixed(2).replace('.', ',') + ' s'; }
+
+/* ---------- Tooltip & Theme ---------- */
+const tt = $('#tooltip');
+function showTT(ev, title, lines) {
+  tt.innerHTML = `<div class="tt-title">${esc(title)}</div>` + lines.map(l => `<div class="tt-row">${esc(l)}</div>`).join('');
+  tt.style.opacity = '1';
+  let x = ev.clientX + 14, y = ev.clientY + 14;
+  if (x + 270 > window.innerWidth) x = Math.max(8, ev.clientX - 275);
+  if (y + 140 > window.innerHeight) y = Math.max(8, ev.clientY - 125);
+  tt.style.left = x + 'px'; tt.style.top = y + 'px';
+}
+function hideTT() { tt.style.opacity = '0'; }
+document.addEventListener('scroll', hideTT, { passive: true });
+
+function currentTheme() {
+  const explicit = document.documentElement.dataset.theme;
+  if (explicit) return explicit;
+  return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+}
+function toggleTheme() {
+  const next = currentTheme() === 'dark' ? 'light' : 'dark';
+  document.documentElement.dataset.theme = next;
+  try { localStorage.setItem('karting-theme', next); } catch (_) {}
+}
+try {
+  const saved = localStorage.getItem('karting-theme');
+  if (saved === 'light' || saved === 'dark') document.documentElement.dataset.theme = saved;
+} catch (_) {}
+$('#btn-theme').addEventListener('click', toggleTheme);
+
+/* ---------- Global Year Filter (Passport) ---------- */
+let activeYear = null;
+function curSessions() {
+  return activeYear ? ALL_SESSIONS.filter(s => s.date.startsWith(activeYear)) : ALL_SESSIONS;
+}
+function curTracks() {
+  const set = new Set(curSessions().map(s => s.track));
+  return ALL_TRACKS.filter(t => set.has(t));
+}
+function setActiveYear(yr) {
+  activeYear = yr;
+  cmpOpenKeys.clear();
+  openSessIds.clear();
+  renderAll();
+}
+
+function renderYearBar() {
+  const ys = META.years || [];
+  const btns = [
+    `<span class="ybar-lbl">Passport</span>`,
+    `<button type="button" class="ypill" data-yr="" aria-pressed="${!activeYear}">All-Time</button>`,
+    ...ys.map(y => `<button type="button" class="ypill" data-yr="${y}" aria-pressed="${activeYear === y}">${y}</button>`)
+  ];
+  $('#year-bar').innerHTML = btns.join('');
+  $('#year-bar').querySelectorAll('.ypill').forEach(b => {
+    b.addEventListener('click', () => setActiveYear(b.dataset.yr || null));
+  });
+  const navR = $('#nav-yr-reset');
+  if (activeYear) { navR.textContent = `${activeYear} ✕`; navR.classList.add('on'); }
+  else navR.classList.remove('on');
+  $('#btn-export-png').textContent = activeYear ? `↓ Card: ${activeYear}` : '↓ Card: All-Time';
+}
+$('#nav-yr-reset').addEventListener('click', () => setActiveYear(null));
+
+/* ---------- 1. Hero Scoreboard ---------- */
+function computeOverallH2H(sessions) {
+  const byRun = new Map();
+  for (const s of sessions) {
+    const k = `${s.date}|${s.track}|${s.run}`;
+    if (!byRun.has(k)) byRun.set(k, {});
+    byRun.get(k)[s.driver] = s;
+  }
+  let w = 0, l = 0;
+  for (const d of byRun.values()) {
+    if (!d.Huy) continue;
+    for (const [drv, s] of Object.entries(d)) {
+      if (drv === 'Huy') continue;
+      if (d.Huy.best < s.best) w++;
+      else if (d.Huy.best > s.best) l++;
+    }
+  }
+  return { w, l };
+}
+
+function renderHero() {
+  const sess = curSessions();
+  const tracks = curTracks();
+  const huy = sess.filter(s => s.driver === 'Huy');
+  const events = new Set(sess.map(s => `${s.date}|${s.track}`)).size;
+  const drivers = new Set(sess.map(s => s.driver)).size;
+  const lapsIndiv = sess.reduce((a, s) => a + s.laps.length, 0);
+  const huyLaps = huy.reduce((a, s) => a + s.rnd, 0);
+  const huyP1 = huy.filter(s => s.pos === 1).length;
+  const huyPod = huy.filter(s => s.pos <= 3).length;
+
+  const span = activeYear ? activeYear : `${META.year_min}–${META.year_max}`;
+  $('#hero-kicker').textContent = `Nguyen Tuan Huy Do · Karting ${span}`;
+  $('#h-runs').textContent = huy.length;
+  $('#h-laps').textContent = huyLaps;
+  $('#h-tracks').textContent = tracks.length;
+  $('#h-sub').textContent = `${events} Renntage · ${drivers} Fahrer · ${sess.length} Gruppen-Sessions · ${lapsIndiv} Einzelrunden. Stand: ${META.stand}.`;
+
+  // Ticket 1: Latest Huy session
+  const last = huy[huy.length - 1];
+  if (last) {
+    $('#ticket-latest').innerHTML = `
+      <span class="t-l">Letzter Lauf · ${fmtDate(last.date)}</span>
+      <span class="t-s">${esc(last.track)} <b>${fmtLap(last.best)}</b></span>
+      <span class="t-m">${esc(last.run)} · Kart #${last.kart} · P${last.pos}/${last.total} · ${last.rnd} Rnd.</span>
+    `;
+  }
+
+  // Ticket 2: Group track records held by Huy
+  let grpBestCount = 0;
+  const heldNames = [];
+  for (const t of tracks) {
+    const tr = sess.filter(s => s.track === t);
+    const bestObj = tr.reduce((a, b) => a.best < b.best ? a : b);
+    if (bestObj.driver === 'Huy') {
+      grpBestCount++;
+      heldNames.push(`${t} ${fmtLap(bestObj.best)}`);
+    }
+  }
+  $('#ticket-record').innerHTML = `
+    <span class="t-l">Gruppen-Bestzeiten (Huy)</span>
+    <span class="t-s"><span class="grn">${grpBestCount} von ${tracks.length}</span> Strecken</span>
+    <span class="t-m">${heldNames.length ? heldNames.join(' · ') : 'Beste Jagd läuft'}</span>
+  `;
+
+  // Best clean SD
+  const cleanHuy = huy.filter(s => s.clean && s.clean.sd > 0);
+  const bestSD = cleanHuy.length ? cleanHuy.reduce((a, b) => a.clean.sd < b.clean.sd ? a : b) : null;
+  const h2h = computeOverallH2H(sess);
+
+  const tiles = [
+    [String(huyP1), 'P1-Siege', huyP1 > 0],
+    [String(huyPod), 'Podien (Top 3)', false],
+    [`${h2h.w}:${h2h.l}`, 'H2H-Duelle', h2h.w >= h2h.l],
+    [bestSD ? `±${bestSD.clean.sd.toFixed(2).replace('.', ',')}s` : '–', 'Beste Konstanz', false],
+    [`${grpBestCount}/${tracks.length}`, 'Gruppen-Rekorde', grpBestCount > 0],
+    [String(events), 'Renntage', false]
+  ];
+  $('#hero-tiles').innerHTML = tiles.map(([v, l, grn]) =>
+    `<div class="tile"><b class="${grn ? 'grn' : ''}">${v}</b><span>${l}</span></div>`
+  ).join('');
+}
+
+/* ---------- 2. Track Cards ---------- */
+function renderTrackCards() {
+  const sess = curSessions();
+  const tracks = curTracks();
+  $('#trackCards').innerHTML = tracks.map(trk => {
+    const tr = sess.filter(s => s.track === trk);
+    const huy = tr.filter(s => s.driver === 'Huy');
+    if (!huy.length) return '';
+    const firstBest = huy[0].best;
+    const pbObj = huy.reduce((a, b) => a.best < b.best ? a : b);
+    const grpObj = tr.reduce((a, b) => a.best < b.best ? a : b);
+    const improv = pbObj.best - firstBest;
+    const isGrpBest = grpObj.driver === 'Huy';
+    const dates = [...new Set(huy.map(s => s.date))];
+    const dateSpan = dates.length > 1 ? `${dates[0].slice(0, 4)}–${dates[dates.length - 1].slice(0, 4)}` : fmtDate(dates[0]);
+    const totalLaps = huy.reduce((a, s) => a + s.rnd, 0);
+    const avgPace = huy.reduce((a, s) => a + s.avg, 0) / huy.length;
+    const grpText = isGrpBest
+      ? `<strong class="good">Schnellster der Gruppe</strong>`
+      : `<strong>${fmtLap(grpObj.best)}</strong> (${esc(grpObj.driver)}, ${fmtDelta(pbObj.best - grpObj.best)})`;
+
+    return `
+      <div class="tcard ${isGrpBest ? 'win' : ''}">
+        <div class="tcard-top">
+          <span class="tcard-name">${esc(trk)}</span>
+          <span class="tcard-meta">${huy.length} Läufe · ${totalLaps} Rnd. · ${dateSpan}</span>
+        </div>
+        <div class="tcard-pb ${isGrpBest ? 'win' : ''}">${fmtLap(pbObj.best)}</div>
+        <div class="tcard-rows">
+          <div class="tcard-row"><span>Entwicklung (1. Lauf → PB)</span><strong class="good">${fmtDelta(improv)}</strong></div>
+          <div class="tcard-row"><span>Gruppen-Bestzeit</span><span>${grpText}</span></div>
+          <div class="tcard-row"><span>Beste Platzierung</span><strong>P${Math.min(...huy.map(s => s.pos))}/${pbObj.total}</strong></div>
+          <div class="tcard-row"><span>Ø-Zeit Huy (alle Läufe)</span><strong>${fmtLap(avgPace)}</strong></div>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+/* ---------- 3. Dynamic Highlights ---------- */
+function renderInsights() {
+  const sess = curSessions();
+  const huy = sess.filter(s => s.driver === 'Huy');
+  const tracks = curTracks();
+
+  // 1) Biggest track improvement
+  let bestImprov = null;
+  for (const t of tracks) {
+    const ht = huy.filter(s => s.track === t);
+    if (ht.length < 2) continue;
+    const first = ht[0], pb = ht.reduce((a, b) => a.best < b.best ? a : b);
+    const diff = pb.best - first.best;
+    if (!bestImprov || diff < bestImprov.diff) bestImprov = { track: t, first, pb, diff };
+  }
+
+  // 2) Single-day warm-up gains
+  const byDay = new Map();
+  for (const s of huy) {
+    const k = `${s.date}|${s.track}`;
+    if (!byDay.has(k)) byDay.set(k, []);
+    byDay.get(k).push(s);
+  }
+  const dayGains = [];
+  for (const list of byDay.values()) {
+    if (list.length < 2) continue;
+    const first = list[0], best = list.reduce((a, b) => a.best < b.best ? a : b);
+    const d = best.best - first.best;
+    const pct = (d / first.best) * 100;
+    dayGains.push({ date: first.date, track: first.track, d, pct });
+  }
+  dayGains.sort((a, b) => a.d - b.d);
+
+  // 3) Consistency
+  const cleanHuy = huy.filter(s => s.clean && s.clean.sd > 0);
+  const firstSD = cleanHuy[0];
+  const minSD = cleanHuy.length ? cleanHuy.reduce((a, b) => a.clean.sd < b.clean.sd ? a : b) : null;
+
+  // 4) Closest H2H duel involving Huy
+  const byRun = new Map();
+  for (const s of sess) {
+    const k = `${s.date}|${s.track}|${s.run}`;
+    if (!byRun.has(k)) byRun.set(k, {});
+    byRun.get(k)[s.driver] = s;
+  }
+  let closest = null;
+  for (const d of byRun.values()) {
+    if (!d.Huy) continue;
+    for (const [opp, os] of Object.entries(d)) {
+      if (opp === 'Huy') continue;
+      const gap = Math.abs(d.Huy.best - os.best);
+      if (!closest || gap < closest.gap) closest = { opp, huy: d.Huy, os, gap };
+    }
+  }
+
+  const cards = [];
+  if (bestImprov) {
+    cards.push({
+      cls: '',
+      title: `${bestImprov.diff.toFixed(2).replace('.', ',')} s auf ${bestImprov.track}`,
+      body: `Start mit <strong>${fmtLap(bestImprov.first.best)}</strong> (${fmtShortDate(bestImprov.first.date)}), gesteigert auf <strong>${fmtLap(bestImprov.pb.best)}</strong> (${fmtShortDate(bestImprov.pb.date)}, P${bestImprov.pb.pos}/${bestImprov.pb.total}).`
+    });
+  }
+  if (dayGains.length) {
+    const topG = dayGains.slice(0, 3).map(g => `<strong>${g.d.toFixed(2).replace('.', ',')} s</strong> (${g.track} ${g.date.slice(0, 4)})`).join(', ');
+    cards.push({
+      cls: 'blue',
+      title: 'Starker Warm-Up-Effekt',
+      body: `Innerhalb eines Renntags legst du kontinuierlich zu: ${topG}.`
+    });
+  }
+  if (minSD && firstSD) {
+    cards.push({
+      cls: 'purp',
+      title: `Uhrwerk-Konstanz ${fmtSD(minSD.clean.sd)}`,
+      body: `Streuung auf sauberen Runden von <strong>${fmtSD(firstSD.clean.sd)}</strong> auf <strong>${fmtSD(minSD.clean.sd)}</strong> gesenkt (${minSD.track} ${minSD.run}, ${minSD.clean.clean_count}/${minSD.clean.total} saubere Runden).`
+    });
+  }
+  if (closest) {
+    const won = closest.huy.best < closest.os.best;
+    cards.push({
+      cls: 'amb',
+      title: `Fotofinish vs. ${closest.opp}`,
+      body: `Engstes Duell in ${closest.huy.track} ${closest.huy.run}: <strong>${fmtLap(closest.huy.best)}</strong> vs. <strong>${fmtLap(closest.os.best)}</strong> — nur <strong>${closest.gap.toFixed(3).replace('.', ',')} s</strong> ${won ? 'vorne' : 'dahinter'}.`
+    });
+  }
+
+  $('#insightsGrid').innerHTML = cards.map(c =>
+    `<div class="insight ${c.cls}"><h3>${esc(c.title)}</h3><p>${c.body}</p></div>`
+  ).join('');
+}
+
+/* ---------- 4. Head-to-Head Comparison Studio ---------- */
+let cmpOpenKeys = new Set();
+
+function initComparisonControls() {
+  const sess = curSessions();
+  const activeDrvs = ALL_DRIVERS.filter(d => sess.some(s => s.driver === d));
+  const pool = activeDrvs.length >= 2 ? activeDrvs : ALL_DRIVERS;
+  let curA = $('#cmpA').value || 'Huy';
+  let curB = $('#cmpB').value || 'Conrad';
+  if (!pool.includes(curA)) curA = pool[0];
+  if (!pool.includes(curB) || curB === curA) curB = pool.find(d => d !== curA) || pool[0];
+  const tracks = curTracks();
+  let curT = $('#cmpTrack').value || 'Alle Strecken';
+  if (curT !== 'Alle Strecken' && !tracks.includes(curT)) curT = 'Alle Strecken';
+  $('#cmpA').innerHTML = pool.map(d => `<option value="${esc(d)}" ${d === curA ? 'selected' : ''}>${esc(d)}</option>`).join('');
+  $('#cmpB').innerHTML = pool.map(d => `<option value="${esc(d)}" ${d === curB ? 'selected' : ''}>${esc(d)}</option>`).join('');
+  $('#cmpTrack').innerHTML = ['Alle Strecken', ...tracks].map(t => `<option value="${esc(t)}" ${t === curT ? 'selected' : ''}>${esc(t)}</option>`).join('');
+}
+
+$('#cmpA').addEventListener('change', () => { cmpOpenKeys.clear(); renderComparison(); });
+$('#cmpB').addEventListener('change', () => { cmpOpenKeys.clear(); renderComparison(); });
+$('#cmpTrack').addEventListener('change', () => { cmpOpenKeys.clear(); renderComparison(); });
+$('#btnSwap').addEventListener('click', () => {
+  const a = $('#cmpA'), b = $('#cmpB');
+  const tmp = a.value; a.value = b.value; b.value = tmp;
+  renderComparison();
+});
+
+function openCompare(drvA, drvB, scrollTo = false) {
+  $('#cmpA').value = drvA;
+  $('#cmpB').value = drvB;
+  $('#cmpTrack').value = 'Alle Strecken';
+  cmpOpenKeys.clear();
+  renderComparison();
+  if (scrollTo) $('#vergleich').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function toggleCmpRun(rk) {
+  if (cmpOpenKeys.has(rk)) cmpOpenKeys.delete(rk);
+  else cmpOpenKeys.add(rk);
+  renderComparison();
+}
+
+function renderH2HStrip() {
+  const sess = curSessions();
+  const curA = $('#cmpA').value, curB = $('#cmpB').value;
+  const byRun = new Map();
+  for (const s of sess) {
+    const k = `${s.date}|${s.track}|${s.run}`;
+    if (!byRun.has(k)) byRun.set(k, {});
+    byRun.get(k)[s.driver] = s;
+  }
+  const opps = ALL_DRIVERS.filter(d => d !== 'Huy');
+  $('#h2hStrip').innerHTML = opps.map(opp => {
+    let w = 0, l = 0;
+    for (const d of byRun.values()) {
+      if (d.Huy && d[opp]) {
+        if (d.Huy.best < d[opp].best) w++;
+        else if (d.Huy.best > d[opp].best) l++;
+      }
+    }
+    const tot = w + l;
+    const wp = tot ? (w / tot) * 100 : 50;
+    const act = curA === 'Huy' && curB === opp;
+    return `
+      <div class="h2h-mini ${act ? 'active' : ''}" style="opacity:${tot ? 1 : .45}" onclick="openCompare('Huy','${esc(opp)}')">
+        <div class="h2h-mini-top">
+          <span style="color:${drvColor(opp)}">${esc(opp)}</span>
+          <span class="mono"><span style="color:var(--pitch)">${w}</span>:<span style="color:var(--loss)">${l}</span></span>
+        </div>
+        <div class="h2h-mini-bar"><div class="w" style="width:${tot ? wp : 0}%"></div><div class="l" style="width:${tot ? 100 - wp : 0}%"></div></div>
+      </div>
+    `;
+  }).join('');
+}
+
+function buildLapAccordionHtml(p, drvA, drvB) {
+  const colA = drvColor(drvA), colB = drvColor(drvB);
+  if (!p.a.laps.length || !p.b.laps.length) {
+    const maxC = Math.max(p.a.avg, p.b.avg) + 1;
+    const barRow = (lbl, va, vb) => `
+      <div style="margin:8px 0">
+        <div style="display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:4px">
+          <span style="color:var(--muted)">${lbl}</span>
+          <span class="mono"><strong style="color:${colA}">${esc(drvA)} ${fmtLap(va)}</strong> vs <strong style="color:${colB}">${esc(drvB)} ${fmtLap(vb)}</strong> (${fmtDelta(va - vb)})</span>
+        </div>
+        <div style="display:grid;gap:4px">
+          <div style="height:9px;border-radius:6px;background:${colA};width:${(va / maxC) * 100}%"></div>
+          <div style="height:9px;border-radius:6px;background:${colB};width:${(vb / maxC) * 100}%"></div>
+        </div>
+      </div>`;
+    return `<div style="font-size:12.5px;color:var(--muted);margin-bottom:6px">Für ${esc(p.a.track)} lagen keine Einzelrunden vor (Bestzeit ${esc(drvA)} in R${p.a.best_lap}, ${esc(drvB)} in R${p.b.best_lap}):</div>`
+      + barRow('Bestzeit', p.a.best, p.b.best) + barRow('Durchschnitt', p.a.avg, p.b.avg);
+  }
+
+  const nLaps = Math.max(p.a.laps.length, p.b.laps.length);
+  const all = [...p.a.laps, ...p.b.laps], minL = Math.min(...all);
+  const capMax = Math.min(Math.max(...all), minL + 22);
+  const yMin = Math.floor(minL - 1), yMax = Math.ceil(capMax + 1);
+  const LW = 480, LH = 210, lpL = 48, lpR = 14, lpT = 16, lpB = 28;
+  const xL = idx => nLaps === 1 ? (lpL + LW - lpR) / 2 : lpL + (idx / (nLaps - 1)) * (LW - lpL - lpR);
+  const yL = v => lpT + ((yMax - Math.min(v, yMax)) / Math.max(1, yMax - yMin)) * (LH - lpT - lpB);
+
+  let lSvg = `<svg viewBox="0 0 ${LW} ${LH}">`;
+  for (let i = 0; i <= 4; i++) {
+    const v = yMin + (i / 4) * (yMax - yMin), y = yL(v);
+    lSvg += `<line x1="${lpL}" y1="${y}" x2="${LW - lpR}" y2="${y}" stroke="var(--line)" stroke-dasharray="3 3"/>`;
+    lSvg += `<text x="${lpL - 6}" y="${y + 3.5}" text-anchor="end" font-size="9.5" fill="var(--muted)" font-family="var(--f-mono)">${v < 60 ? v.toFixed(0) + 's' : Math.floor(v / 60) + ':' + String(Math.round(v % 60)).padStart(2, '0')}</text>`;
+  }
+  for (let i = 0; i < nLaps; i++) lSvg += `<text x="${xL(i)}" y="${LH - 9}" text-anchor="middle" font-size="9" fill="var(--muted)" font-family="var(--f-mono)">R${i + 1}</text>`;
+
+  const drawS = (laps, col, name) => {
+    const pts = laps.map((v, i) => [xL(i), yL(v), v, i]);
+    if (pts.length > 1) lSvg += `<polyline points="${pts.map(pt => pt[0] + ',' + pt[1]).join(' ')}" fill="none" stroke="${col}" stroke-width="2.4" stroke-linejoin="round"/>`;
+    for (const [x, y, v, i] of pts) {
+      const other = name === drvA ? p.b.laps[i] : p.a.laps[i];
+      const lines = [`${name}: ${fmtLap(v)}`];
+      if (other != null) lines.push(`Delta R${i + 1}: ${fmtDelta(v - other)}`);
+      const ttArgs = JSON.stringify([`Runde ${i + 1}`, lines]).replace(/"/g, '&quot;');
+      lSvg += `<circle cx="${x}" cy="${y}" r="4.2" fill="${col}" stroke="var(--panel2)" stroke-width="1.3" style="cursor:pointer" onmousemove="showTT(event, ...${ttArgs})" onmouseleave="hideTT()"/>`;
+    }
+  };
+  drawS(p.b.laps, colB, drvB);
+  drawS(p.a.laps, colA, drvA);
+  lSvg += `</svg>`;
+
+  let lapRows = '', wA = 0, wB = 0;
+  for (let i = 0; i < nLaps; i++) {
+    const va = p.a.laps[i], vb = p.b.laps[i];
+    const diff = (va != null && vb != null) ? +(va - vb).toFixed(3) : null;
+    if (diff !== null) { if (diff < 0) wA++; else if (diff > 0) wB++; }
+    const isBestA = va != null && Math.abs(va - p.a.best) < 1e-6;
+    const isBestB = vb != null && Math.abs(vb - p.b.best) < 1e-6;
+    lapRows += `
+      <tr>
+        <td class="ctr mono" style="color:var(--muted)">R${i + 1}</td>
+        <td class="num mono ${diff !== null && diff < 0 ? 'win-cell' : ''}">${va != null ? fmtLap(va) + (isBestA ? ' ★' : '') : '–'}</td>
+        <td class="num mono ${diff !== null && diff > 0 ? 'win-cell' : ''}">${vb != null ? fmtLap(vb) + (isBestB ? ' ★' : '') : '–'}</td>
+        <td class="num mono ${diff === null ? '' : diff < 0 ? 'delta-a' : 'delta-b'}">${diff === null ? '–' : fmtDelta(diff)}</td>
+      </tr>
+    `;
+  }
+
+  return `
+    <div class="acc-inner">
+      <div>
+        <div style="font-size:13px;font-weight:700;margin-bottom:6px">
+          Runde-für-Runde · <span style="color:${colA}">${esc(drvA)} ${wA}× schneller</span> vs. <span style="color:${colB}">${esc(drvB)} ${wB}× schneller</span>
+        </div>
+        <div class="chart-box">${lSvg}</div>
+        <div class="legend">
+          <span class="legend-item"><span class="dot" style="background:${colA}"></span><strong>${esc(drvA)}</strong> (Kart #${p.a.kart} · PB ${fmtLap(p.a.best)})</span>
+          <span class="legend-item"><span class="dot" style="background:${colB}"></span><strong>${esc(drvB)}</strong> (Kart #${p.b.kart} · PB ${fmtLap(p.b.best)})</span>
+        </div>
+      </div>
+      <div class="lap-cmp-wrap">
+        <table class="lap-cmp-tbl">
+          <thead><tr><th class="ctr">Rnd</th><th class="num" style="color:${colA}">${esc(drvA)}</th><th class="num" style="color:${colB}">${esc(drvB)}</th><th class="num">Delta</th></tr></thead>
+          <tbody>${lapRows}</tbody>
+        </table>
+      </div>
+    </div>
+  `;
+}
+
+function renderComparison() {
+  renderH2HStrip();
+  const sess = curSessions();
+  const drvA = $('#cmpA').value, drvB = $('#cmpB').value, trkF = $('#cmpTrack').value;
+  const byRun = new Map();
+  for (const s of sess) {
+    if (trkF !== 'Alle Strecken' && s.track !== trkF) continue;
+    const k = `${s.date}|${s.track}|${s.run}`;
+    if (!byRun.has(k)) byRun.set(k, {});
+    byRun.get(k)[s.driver] = s;
+  }
+  const pairs = [];
+  for (const [k, d] of byRun.entries()) {
+    if (drvA !== drvB && d[drvA] && d[drvB]) {
+      pairs.push({
+        key: k, a: d[drvA], b: d[drvB],
+        diffBest: +(d[drvA].best - d[drvB].best).toFixed(3),
+        diffAvg: +(d[drvA].avg - d[drvB].avg).toFixed(3)
+      });
+    }
+  }
+
+  const infoEl = $('#cmpInfo');
+  if (drvA === drvB || !pairs.length) {
+    infoEl.textContent = drvA === drvB ? 'Zwei unterschiedliche Fahrer wählen' : '0 gemeinsame Läufe';
+    $('#cmpKpis').innerHTML = '';
+    $('#cmpDeltaChart').innerHTML = `<p class="empty-msg">${drvA === drvB ? 'Bitte zwei unterschiedliche Fahrer wählen.' : `${esc(drvA)} und ${esc(drvB)} haben in dieser Auswahl keine gemeinsamen Läufe.`}</p>`;
+    $('#cmpTable').innerHTML = '';
+    return;
+  }
+
+  infoEl.textContent = `${pairs.length} gemeinsame Läufe`;
+  const wBestA = pairs.filter(p => p.diffBest < 0).length, wBestB = pairs.filter(p => p.diffBest > 0).length;
+  const wAvgA = pairs.filter(p => p.diffAvg < 0).length, wAvgB = pairs.filter(p => p.diffAvg > 0).length;
+  const meanDiffBest = pairs.reduce((acc, p) => acc + p.diffBest, 0) / pairs.length;
+  const sdAList = pairs.filter(p => p.a.clean).map(p => p.a.clean.sd);
+  const sdBList = pairs.filter(p => p.b.clean).map(p => p.b.clean.sd);
+  const meanSDA = sdAList.length ? sdAList.reduce((x, y) => x + y, 0) / sdAList.length : null;
+  const meanSDB = sdBList.length ? sdBList.reduce((x, y) => x + y, 0) / sdBList.length : null;
+
+  $('#cmpKpis').innerHTML = `
+    <div class="cmp-kpi" style="border-top-color:${drvColor(drvA)}">
+      <div class="k-lbl">Bestzeit-Duell</div>
+      <div class="k-val"><span style="color:${drvColor(drvA)}">${wBestA}</span> : <span style="color:${drvColor(drvB)}">${wBestB}</span></div>
+      <div class="k-sub">${esc(drvA)} vs. ${esc(drvB)}</div>
+    </div>
+    <div class="cmp-kpi" style="border-top-color:${drvColor(drvB)}">
+      <div class="k-lbl">Schnitt-Duell</div>
+      <div class="k-val"><span style="color:${drvColor(drvA)}">${wAvgA}</span> : <span style="color:${drvColor(drvB)}">${wAvgB}</span></div>
+      <div class="k-sub">${esc(drvA)} vs. ${esc(drvB)}</div>
+    </div>
+    <div class="cmp-kpi" style="border-top-color:${meanDiffBest < 0 ? 'var(--pitch)' : 'var(--loss)'}">
+      <div class="k-lbl">Ø-Abstand Bestzeit</div>
+      <div class="k-val mono-val ${meanDiffBest < 0 ? 'delta-a' : 'delta-b'}">${fmtDelta(meanDiffBest)}</div>
+      <div class="k-sub">${meanDiffBest < 0 ? esc(drvA) + ' vorn' : esc(drvB) + ' vorn'}</div>
+    </div>
+    <div class="cmp-kpi" style="border-top-color:var(--accent)">
+      <div class="k-lbl">Ø-Konstanz (SD)</div>
+      <div class="k-val mono-val">${meanSDA !== null ? '±' + meanSDA.toFixed(2).replace('.', ',') : '–'} <span style="color:var(--muted);font-size:13px">vs</span> ${meanSDB !== null ? '±' + meanSDB.toFixed(2).replace('.', ',') : '–'}</div>
+      <div class="k-sub">${esc(drvA)} vs. ${esc(drvB)}</div>
+    </div>
+  `;
+
+  $('#cmpDeltaTitle').textContent = `Bestzeit-Delta: ${drvA} vs. ${drvB}`;
+  const lim = Math.ceil(Math.max(1.0, ...pairs.map(p => Math.abs(p.diffBest))) * 1.15);
+  const W = 1020, H = 220, padL = 48, padR = 16, padT = 18, padB = 46;
+  const yS = v => padT + ((lim - v) / (2 * lim)) * (H - padT - padB), zY = yS(0), bw = (W - padL - padR) / pairs.length;
+
+  let dSvg = `<svg viewBox="0 0 ${W} ${H}">`;
+  for (const frac of [-1, -0.5, 0, 0.5, 1]) {
+    const gv = +(lim * frac).toFixed(1), y = yS(gv), isZ = frac === 0;
+    dSvg += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="${isZ ? 'var(--ink)' : 'var(--line)'}" stroke-width="${isZ ? 1.4 : 1}" stroke-dasharray="${isZ ? '' : '3 3'}" opacity="${isZ ? .6 : .8}"/>`;
+    dSvg += `<text x="${padL - 6}" y="${y + 3.5}" text-anchor="end" font-size="10" fill="var(--muted)" font-family="var(--f-mono)">${gv > 0 ? '+' + gv : gv}s</text>`;
+  }
+  const lpts = [];
+  pairs.forEach((p, i) => {
+    const cx = padL + i * bw + bw / 2, barW = Math.min(36, bw * 0.56);
+    const y = yS(p.diffBest), top = Math.min(y, zY), h = Math.max(3, Math.abs(y - zY));
+    const aWins = p.diffBest < 0, col = aWins ? 'var(--pitch)' : 'var(--loss)', isOpen = cmpOpenKeys.has(p.key);
+    lpts.push(`${cx},${y}`);
+    const st = p.a.track === 'Erzgebirgsring' ? (p.a.date.startsWith('2019') ? 'Erz 19' : 'Erzg.') : p.a.track;
+    const rn = p.a.run.replace('Lauf ', 'L');
+    const ttArgs = JSON.stringify([`${p.a.track} – ${p.a.run} (${fmtDate(p.a.date)})`, [`${drvA}: ${fmtLap(p.a.best)} (Ø ${fmtLap(p.a.avg)})`, `${drvB}: ${fmtLap(p.b.best)} (Ø ${fmtLap(p.b.avg)})`, `Delta: ${fmtDelta(p.diffBest)}`]]).replace(/"/g, '&quot;');
+    dSvg += `<g style="cursor:pointer" onclick="toggleCmpRun('${esc(p.key)}')" onmousemove="showTT(event, ...${ttArgs})" onmouseleave="hideTT()">`;
+    dSvg += `<rect x="${cx - barW / 2}" y="${top}" width="${barW}" height="${h}" rx="4" fill="${col}" opacity="${isOpen ? 1 : .84}" stroke="${isOpen ? 'var(--ink)' : 'none'}" stroke-width="${isOpen ? 2 : 0}"/>`;
+    dSvg += `<text x="${cx}" y="${aWins ? y + 13 : y - 5}" text-anchor="middle" font-size="9.5" font-weight="700" fill="${col}" font-family="var(--f-mono)">${p.diffBest > 0 ? '+' : ''}${p.diffBest.toFixed(2)}</text>`;
+    dSvg += `<text x="${cx}" y="${H - padB + 15}" text-anchor="middle" font-size="9.5" fill="${isOpen ? 'var(--accent)' : 'var(--ink)'}" font-weight="${isOpen ? 700 : 600}">${esc(st)} ${esc(rn)}</text>`;
+    dSvg += `<text x="${cx}" y="${H - padB + 29}" text-anchor="middle" font-size="8.5" fill="var(--muted)" font-family="var(--f-mono)">${fmtShortDate(p.a.date)}</text>`;
+    dSvg += `</g>`;
+  });
+  if (lpts.length > 1) dSvg += `<polyline points="${lpts.join(' ')}" fill="none" stroke="var(--accent)" stroke-width="1.8" opacity="0.45" pointer-events="none"/>`;
+  dSvg += `</svg>`;
+  $('#cmpDeltaChart').innerHTML = dSvg;
+
+  const colA = drvColor(drvA), colB = drvColor(drvB);
+  $('#cmpTable').innerHTML = `
+    <table>
+      <thead><tr>
+        <th>Datum</th><th>Strecke</th><th>Lauf</th>
+        <th class="num" style="color:${colA}">${esc(drvA)} Bestzeit</th>
+        <th class="num" style="color:${colB}">${esc(drvB)} Bestzeit</th>
+        <th class="num">Delta Best</th>
+        <th class="num" style="color:${colA}">${esc(drvA)} Ø</th>
+        <th class="num" style="color:${colB}">${esc(drvB)} Ø</th>
+        <th class="num">Delta Ø</th>
+      </tr></thead>
+      <tbody>${pairs.map(p => {
+        const isOpen = cmpOpenKeys.has(p.key);
+        return `
+        <tr class="clickable ${isOpen ? 'open-row' : ''}" onclick="toggleCmpRun('${esc(p.key)}')">
+          <td class="mono"><span class="chev">${isOpen ? '▾' : '▸'}</span>${fmtDate(p.a.date)}</td>
+          <td>${esc(p.a.track)}</td>
+          <td>${esc(p.a.run)}</td>
+          <td class="num mono"><strong>${fmtLap(p.a.best)}</strong> <span class="rnd-badge">#${p.a.kart}</span></td>
+          <td class="num mono"><strong>${fmtLap(p.b.best)}</strong> <span class="rnd-badge">#${p.b.kart}</span></td>
+          <td class="num mono ${p.diffBest < 0 ? 'delta-a' : 'delta-b'}">${fmtDelta(p.diffBest)}</td>
+          <td class="num mono">${fmtLap(p.a.avg)}</td>
+          <td class="num mono">${fmtLap(p.b.avg)}</td>
+          <td class="num mono ${p.diffAvg < 0 ? 'delta-a' : 'delta-b'}">${fmtDelta(p.diffAvg)}</td>
+        </tr>
+        ${isOpen ? `<tr class="acc-row"><td colspan="9">${buildLapAccordionHtml(p, drvA, drvB)}</td></tr>` : ''}`;
+      }).join('')}</tbody>
+    </table>
+  `;
+}
+
+/* ---------- 5. Track Progression & Consistency Charts ---------- */
+let activeTrack = ALL_TRACKS[0] || 'Erzgebirgsring', onlyTopGroup = true;
+function renderTrackTabs() {
+  const tracks = curTracks();
+  if (!tracks.includes(activeTrack)) activeTrack = tracks[0] || '';
+  $('#trackTabs').innerHTML = tracks.map(t => `<button type="button" class="pill ${t === activeTrack ? 'active' : ''}" onclick="selectTrack('${esc(t)}')">${esc(t)}</button>`).join('');
+  const btn = $('#topToggle');
+  btn.style.display = activeTrack === 'Erzgebirgsring' ? 'inline-block' : 'none';
+  btn.textContent = onlyTopGroup ? 'Top-Gruppe' : 'Alle Fahrer';
+  btn.classList.toggle('active', onlyTopGroup);
+}
+function selectTrack(k) { activeTrack = k; renderTrackTabs(); renderTrackChart(); }
+$('#topToggle').addEventListener('click', () => { onlyTopGroup = !onlyTopGroup; renderTrackTabs(); renderTrackChart(); });
+
+function renderTrackChart() {
+  let rows = curSessions().filter(s => s.track === activeTrack);
+  if (activeTrack === 'Erzgebirgsring' && onlyTopGroup) rows = rows.filter(s => TOP_GROUP.has(s.driver));
+  if (!rows.length) {
+    $('#trackChart').innerHTML = '<p class="empty-msg">Keine Läufe in dieser Auswahl.</p>';
+    $('#trackLegend').innerHTML = '';
+    return;
+  }
+  const runKeys = [], seen = new Set();
+  for (const s of rows) {
+    const rk = `${s.date}|${s.run}`;
+    if (!seen.has(rk)) { seen.add(rk); runKeys.push({ key: rk, date: s.date, run: s.run }); }
+  }
+  const drivers = [...new Set(rows.map(s => s.driver))], vals = rows.map(s => s.best);
+  const minV = Math.floor(Math.min(...vals) - 1), maxV = Math.ceil(Math.max(...vals) + 1);
+  const W = 540, H = 265, padL = 52, padR = 18, padT = 18, padB = 46;
+  const xScale = i => runKeys.length === 1 ? (padL + W - padR) / 2 : padL + (i / (runKeys.length - 1)) * (W - padL - padR);
+  const yScale = v => padT + ((maxV - v) / Math.max(1, maxV - minV)) * (H - padT - padB);
+
+  let svg = `<svg viewBox="0 0 ${W} ${H}">`;
+  for (let i = 0; i <= 5; i++) {
+    const v = minV + (i / 5) * (maxV - minV), y = yScale(v);
+    svg += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="var(--line)" stroke-dasharray="3 3"/>`;
+    svg += `<text x="${padL - 7}" y="${y + 4}" text-anchor="end" font-size="10" fill="var(--muted)" font-family="var(--f-mono)">${v < 60 ? v.toFixed(1) + 's' : Math.floor(v / 60) + ':' + String(Math.round(v % 60)).padStart(2, '0')}</text>`;
+  }
+  runKeys.forEach((rk, i) => {
+    const x = xScale(i);
+    svg += `<text x="${x}" y="${H - padB + 16}" text-anchor="middle" font-size="9.5" fill="var(--ink)" font-weight="600">${esc(rk.run.replace('Lauf ', 'L'))}</text>`;
+    svg += `<text x="${x}" y="${H - padB + 29}" text-anchor="middle" font-size="8.5" fill="var(--muted)" font-family="var(--f-mono)">${fmtShortDate(rk.date)}</text>`;
+  });
+  const ordered = [...drivers.filter(d => d !== 'Huy'), ...(drivers.includes('Huy') ? ['Huy'] : [])];
+  for (const drv of ordered) {
+    const col = drvColor(drv), isHuy = drv === 'Huy', dPts = [];
+    runKeys.forEach((rk, i) => {
+      const hit = rows.find(s => `${s.date}|${s.run}` === rk.key && s.driver === drv);
+      if (hit) dPts.push({ x: xScale(i), y: yScale(hit.best), s: hit });
+    });
+    if (dPts.length > 1) svg += `<polyline points="${dPts.map(p => `${p.x},${p.y}`).join(' ')}" fill="none" stroke="${col}" stroke-width="${isHuy ? 3.2 : 2}" opacity="${isHuy ? 1 : .82}" stroke-linejoin="round"/>`;
+    for (const p of dPts) {
+      const ttArgs = JSON.stringify([`${drv} · ${p.s.run} (${fmtDate(p.s.date)})`, [`Kart #${p.s.kart} · Pos ${p.s.pos}/${p.s.total}`, `Bestzeit: ${fmtLap(p.s.best)}`, `Schnitt: ${fmtLap(p.s.avg)}`]]).replace(/"/g, '&quot;');
+      svg += `<circle cx="${p.x}" cy="${p.y}" r="${isHuy ? 5.2 : 3.8}" fill="${col}" stroke="var(--panel)" stroke-width="1.5" style="cursor:pointer" onmousemove="showTT(event, ...${ttArgs})" onmouseleave="hideTT()"/>`;
+    }
+  }
+  svg += `</svg>`;
+  $('#trackChart').innerHTML = svg;
+  $('#trackLegend').innerHTML = drivers.map(d => `<span class="legend-item"><span class="dot" style="background:${drvColor(d)}"></span><strong style="color:${d === 'Huy' ? 'var(--ink)' : 'var(--muted)'}">${esc(d)}</strong></span>`).join('');
+}
+
+function initSDDriver() {
+  const cur = $('#sdDriver').value || 'Huy';
+  const withLaps = ALL_DRIVERS.filter(d => curSessions().some(s => s.driver === d && s.clean));
+  const list = withLaps.length ? withLaps : ['Huy'];
+  const sel = list.includes(cur) ? cur : list[0];
+  $('#sdDriver').innerHTML = list.map(d => `<option value="${esc(d)}" ${d === sel ? 'selected' : ''}>${esc(d)}</option>`).join('');
+}
+$('#sdDriver').addEventListener('change', renderConsistencyChart);
+
+function renderConsistencyChart() {
+  const drv = $('#sdDriver').value || 'Huy';
+  const laps = curSessions().filter(s => s.driver === drv && s.clean);
+  if (!laps.length) {
+    $('#consistencyChart').innerHTML = '<p class="empty-msg">Keine Einzelrunden für Konstanzberechnung in dieser Auswahl.</p>';
+    return;
+  }
+  const W = 540, H = 265, padL = 42, padR = 14, padT = 18, padB = 46;
+  const maxSD = Math.max(2.5, Math.ceil((Math.max(...laps.map(s => s.clean.sd)) + 0.3) * 2) / 2);
+  const bw = (W - padL - padR) / laps.length;
+  const yScale = v => padT + ((maxSD - v) / maxSD) * (H - padT - padB);
+
+  let svg = `<svg viewBox="0 0 ${W} ${H}">`;
+  for (let i = 0; i <= 5; i++) {
+    const gv = (maxSD / 5) * i, y = yScale(gv);
+    svg += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="var(--line)" stroke-dasharray="3 3"/>`;
+    svg += `<text x="${padL - 6}" y="${y + 4}" text-anchor="end" font-size="10" fill="var(--muted)" font-family="var(--f-mono)">${gv.toFixed(1)}s</text>`;
+  }
+  const linePts = [];
+  laps.forEach((s, i) => {
+    const cx = padL + i * bw + bw / 2, sd = s.clean.sd, y = yScale(sd), barW = Math.min(24, bw * 0.6);
+    const col = sd < 0.7 ? 'var(--pitch)' : 'var(--accent)';
+    linePts.push(`${cx},${y}`);
+    const st = s.track === 'Erzgebirgsring' ? (s.date.startsWith('2019') ? 'E19' : 'Erz') : s.track.slice(0, 3);
+    const rn = s.run.replace('Lauf ', 'L');
+    const ttArgs = JSON.stringify([`${drv} · ${s.track} – ${s.run} (${fmtDate(s.date)})`, [`Streuung (SD): ±${sd.toFixed(3).replace('.', ',')} s`, `Saubere Runden: ${s.clean.clean_count}/${s.clean.total}`, `Median-Pace: ${fmtLap(s.clean.median)}`]]).replace(/"/g, '&quot;');
+    svg += `<g style="cursor:pointer" onmousemove="showTT(event, ...${ttArgs})" onmouseleave="hideTT()">`;
+    svg += `<rect x="${cx - barW / 2}" y="${y}" width="${barW}" height="${Math.max(2, yScale(0) - y)}" rx="4" fill="${col}" opacity="0.86"/>`;
+    svg += `<text x="${cx}" y="${y - 5}" text-anchor="middle" font-size="9" font-weight="700" fill="${col}" font-family="var(--f-mono)">${sd.toFixed(2)}</text>`;
+    svg += `<text x="${cx}" y="${H - padB + 15}" text-anchor="middle" font-size="9" fill="var(--ink)">${esc(st)}</text>`;
+    svg += `<text x="${cx}" y="${H - padB + 27}" text-anchor="middle" font-size="8.5" fill="var(--muted)" font-family="var(--f-mono)">${esc(rn)}</text>`;
+    svg += `</g>`;
+  });
+  if (linePts.length > 1) svg += `<polyline points="${linePts.join(' ')}" fill="none" stroke="var(--race)" stroke-width="1.8" opacity="0.55" pointer-events="none"/>`;
+  svg += `</svg>`;
+  $('#consistencyChart').innerHTML = svg;
+}
+
+/* ---------- 6. Driver Leaderboard ---------- */
+let drvSort = { col: 'runs', dir: -1 };
+function renderDriversTable() {
+  const sess = curSessions();
+  const tracks = curTracks();
+  const trackPBs = {};
+  for (const t of tracks) {
+    const tr = sess.filter(s => s.track === t);
+    if (tr.length) trackPBs[t] = Math.min(...tr.map(s => s.best));
+  }
+  const activeDrvs = ALL_DRIVERS.filter(d => sess.some(s => s.driver === d));
+  const rows = activeDrvs.map(d => {
+    const ds = sess.filter(s => s.driver === d);
+    const pbs = {};
+    for (const t of tracks) {
+      const dt = ds.filter(s => s.track === t);
+      pbs[t] = dt.length ? Math.min(...dt.map(s => s.best)) : null;
+    }
+    const sds = ds.filter(s => s.clean && s.clean.sd > 0).map(s => s.clean.sd);
+    return {
+      driver: d,
+      pbs,
+      runs: ds.length,
+      laps: ds.reduce((a, s) => a + s.rnd, 0),
+      p1: ds.filter(s => s.pos === 1).length,
+      pod: ds.filter(s => s.pos <= 3).length,
+      bestPos: Math.min(...ds.map(s => s.pos)),
+      avgSD: sds.length ? sds.reduce((a, b) => a + b, 0) / sds.length : null
+    };
+  });
+
+  rows.sort((a, b) => {
+    const c = drvSort.col, dir = drvSort.dir;
+    if (c === 'driver') return dir * a.driver.localeCompare(b.driver);
+    if (c.startsWith('t:')) {
+      const t = c.slice(2), va = a.pbs[t] ?? 99999, vb = b.pbs[t] ?? 99999;
+      return dir * (va - vb);
+    }
+    const va = a[c] ?? 99999, vb = b[c] ?? 99999;
+    return dir * (va - vb) || b.runs - a.runs;
+  });
+
+  const thSort = (key, label, cls = '') => {
+    const arrow = drvSort.col === key ? (drvSort.dir > 0 ? ' ↑' : ' ↓') : '';
+    return `<th class="sort ${cls}" onclick="sortDrivers('${esc(key)}')">${esc(label)}${arrow}</th>`;
+  };
+
+  $('#driversTable').innerHTML = `
+    <table>
+      <thead><tr>
+        ${thSort('driver', 'Fahrer')}
+        ${tracks.map(t => thSort('t:' + t, t, 'num')).join('')}
+        ${thSort('runs', 'Läufe', 'num')}
+        ${thSort('laps', 'Runden', 'num')}
+        ${thSort('p1', 'P1', 'ctr')}
+        ${thSort('pod', 'Podien', 'ctr')}
+        ${thSort('bestPos', 'Beste Pos.', 'ctr')}
+        ${thSort('avgSD', 'Ø-SD', 'num')}
+      </tr></thead>
+      <tbody>${rows.map(r => {
+        const isHuy = r.driver === 'Huy';
+        const click = isHuy ? '' : `onclick="openCompare('Huy','${esc(r.driver)}',true)"`;
+        const posCls = r.bestPos === 1 ? 'p1' : r.bestPos <= 3 ? 'pod' : 'mid';
+        return `
+          <tr class="${isHuy ? 'huy-row' : 'clickable'}" ${click} title="${isHuy ? '' : '1-vs.-1 Vergleich gegen Huy öffnen'}">
+            <td><strong style="color:${drvColor(r.driver)}">${esc(r.driver)}</strong></td>
+            ${tracks.map(t => {
+              const v = r.pbs[t];
+              if (v == null) return `<td class="num mono" style="color:var(--muted)">–</td>`;
+              const isRec = Math.abs(v - trackPBs[t]) < 1e-6;
+              return `<td class="num mono">${isRec ? `<span class="best-pill">${fmtLap(v)}</span>` : fmtLap(v)}</td>`;
+            }).join('')}
+            <td class="num mono">${r.runs}</td>
+            <td class="num mono">${r.laps}</td>
+            <td class="ctr mono">${r.p1}</td>
+            <td class="ctr mono">${r.pod}</td>
+            <td class="ctr"><span class="tag ${posCls}">P${r.bestPos}</span></td>
+            <td class="num mono">${r.avgSD != null ? fmtSD(r.avgSD) : '–'}</td>
+          </tr>
+        `;
+      }).join('')}</tbody>
+    </table>
+  `;
+}
+function sortDrivers(col) {
+  if (drvSort.col === col) drvSort.dir *= -1;
+  else drvSort = { col, dir: col.startsWith('t:') || col === 'bestPos' || col === 'avgSD' || col === 'driver' ? 1 : -1 };
+  renderDriversTable();
+}
+
+/* ---------- 7. Session Explorer (Inline Accordion) ---------- */
+let openSessIds = new Set();
+function toggleSess(id) { if (openSessIds.has(id)) openSessIds.delete(id); else openSessIds.add(id); renderSessions(); }
+
+function initSessionFilters() {
+  const sess = curSessions();
+  const tracks = curTracks();
+  const activeDrvs = ALL_DRIVERS.filter(d => sess.some(s => s.driver === d));
+  let curT = $('#filterTrack').value || 'Alle Strecken';
+  let curD = $('#filterDriver').value || 'Huy';
+  if (curT !== 'Alle Strecken' && !tracks.includes(curT)) curT = 'Alle Strecken';
+  if (curD !== 'Alle Fahrer' && !activeDrvs.includes(curD)) curD = activeDrvs.includes('Huy') ? 'Huy' : 'Alle Fahrer';
+  $('#filterTrack').innerHTML = ['Alle Strecken', ...tracks].map(t => `<option value="${esc(t)}" ${t === curT ? 'selected' : ''}>${esc(t)}</option>`).join('');
+  $('#filterDriver').innerHTML = ['Alle Fahrer', ...activeDrvs].map(d => `<option value="${esc(d)}" ${d === curD ? 'selected' : ''}>${esc(d)}</option>`).join('');
+}
+$('#filterTrack').addEventListener('change', () => { openSessIds.clear(); renderSessions(); });
+$('#filterDriver').addEventListener('change', () => { openSessIds.clear(); renderSessions(); });
+$('#filterQuery').addEventListener('input', () => { openSessIds.clear(); renderSessions(); });
+
+function buildSessAccordionHtml(s) {
+  if (!s.laps.length) {
+    return `<div style="font-size:13px;color:var(--muted)">Für ${esc(s.track)} lagen auf dem Original-Ausdruck keine Einzelrunden vor (Bestzeit <strong style="color:var(--ink)">${fmtLap(s.best)}</strong> in Runde ${s.best_lap}, Ø <strong style="color:var(--ink)">${fmtLap(s.avg)}</strong> über ${s.rnd} Runden).</div>`;
+  }
+  const b = s.best, maxBar = Math.min(Math.max(...s.laps), b + 15), minBar = Math.max(0, b - 2);
+  const W = 820, H = 155, padL = 48, padR = 14, padT = 14, padB = 24, bw = (W - padL - padR) / s.laps.length;
+  const yScale = v => padT + ((maxBar - Math.min(v, maxBar)) / Math.max(1, maxBar - minBar)) * (H - padT - padB);
+  let svg = `<svg viewBox="0 0 ${W} ${H}">`;
+  const medY = yScale(s.clean.median);
+  svg += `<line x1="${padL}" y1="${medY}" x2="${W - padR}" y2="${medY}" stroke="var(--accent)" stroke-dasharray="4 4" opacity="0.8"/>`;
+  svg += `<text x="${padL - 6}" y="${medY + 3}" text-anchor="end" font-size="9.5" fill="var(--accent)" font-family="var(--f-mono)">Med</text>`;
+  s.laps.forEach((sec, idx) => {
+    const cx = padL + idx * bw + bw / 2, barW = Math.min(34, bw * 0.65);
+    const isBest = Math.abs(sec - b) < 1e-6, isOut = sec > b + 5;
+    const y = yScale(sec), col = isBest ? 'var(--pitch)' : isOut ? 'var(--accent)' : 'var(--race)';
+    const ttArgs = JSON.stringify([`Runde ${idx + 1}`, [`Zeit: ${fmtLap(sec)}`, `Delta zu Run-PB: ${fmtDelta(sec - b)}`]]).replace(/"/g, '&quot;');
+    svg += `<g style="cursor:pointer" onmousemove="showTT(event, ...${ttArgs})" onmouseleave="hideTT()">`;
+    svg += `<rect x="${cx - barW / 2}" y="${y}" width="${barW}" height="${Math.max(4, H - padB - y)}" rx="4" fill="${col}" opacity="0.88"/>`;
+    svg += `<text x="${cx}" y="${H - padB + 14}" text-anchor="middle" font-size="10" fill="var(--muted)" font-family="var(--f-mono)">R${idx + 1}</text>`;
+    svg += `</g>`;
+  });
+  svg += `</svg>`;
+  const chips = s.laps.map((sec, idx) => {
+    const isBest = Math.abs(sec - b) < 1e-6, isOut = sec > b + 5;
+    return `<span class="lap-chip ${isBest ? 'best' : isOut ? 'outlier' : ''}">R${idx + 1}: ${fmtLap(sec)}${isBest ? ' ★' : ''}</span>`;
+  }).join('');
+  return `
+    <div style="font-size:12.5px;color:var(--muted);margin-bottom:8px">Saubere Streuung: <strong style="color:var(--ink)">±${s.clean.sd.toFixed(3).replace('.', ',')} s</strong> (${s.clean.clean_count}/${s.clean.total} Runden) · Median: <strong style="color:var(--ink)">${fmtLap(s.clean.median)}</strong>${s.start_time ? ` · Start: <strong style="color:var(--ink)">${esc(s.start_time)}</strong>` : ''}</div>
+    <div class="chart-box">${svg}</div>
+    <div class="lap-chips">${chips}</div>
+  `;
+}
+
+function renderSessions() {
+  const sess = curSessions();
+  const ft = $('#filterTrack').value, fd = $('#filterDriver').value;
+  const q = ($('#filterQuery').value || '').trim().toLowerCase();
+  const list = sess.filter(s => {
+    if (ft !== 'Alle Strecken' && s.track !== ft) return false;
+    if (fd !== 'Alle Fahrer' && s.driver !== fd) return false;
+    if (q) {
+      const hay = `${fmtDate(s.date)} ${s.date} ${s.track} ${s.run} ${s.driver} #${s.kart} ${s.notes}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+  $('#sessionCount').textContent = `${list.length} Läufe`;
+  const trackPBs = {};
+  for (const s of ALL_SESSIONS) if (!(s.track in trackPBs) || s.best < trackPBs[s.track]) trackPBs[s.track] = s.best;
+
+  if (!list.length) {
+    $('#sessionsTable').innerHTML = '<p class="empty-msg" style="padding:18px">Keine Läufe gefunden.</p>';
+    return;
+  }
+
+  const rows = list.map(s => {
+    const posCls = s.pos === 1 ? 'p1' : s.pos <= 3 ? 'pod' : 'mid';
+    const isPB = Math.abs(s.best - trackPBs[s.track]) < 1e-6 || (s.pos === 1 && s.driver === 'Huy');
+    const isOpen = openSessIds.has(s.id);
+    const bestHtml = isPB
+      ? `<span class="best-pill">${fmtLap(s.best)}</span><span class="rnd-badge">R${s.best_lap}</span>`
+      : `<strong>${fmtLap(s.best)}</strong><span class="rnd-badge">R${s.best_lap}</span>`;
+    return `
+      <tr class="clickable ${s.driver === 'Huy' ? 'huy-row' : ''} ${isOpen ? 'open-row' : ''}" onclick="toggleSess(${s.id})">
+        <td class="mono"><span class="chev">${isOpen ? '▾' : '▸'}</span>${fmtDate(s.date)}</td>
+        <td>${esc(s.track)}</td>
+        <td>${esc(s.run)}</td>
+        <td><strong style="color:${drvColor(s.driver)}">${esc(s.driver)}</strong></td>
+        <td class="ctr mono">#${s.kart}</td>
+        <td class="ctr"><span class="tag ${posCls}">P${s.pos}/${s.total}</span></td>
+        <td class="ctr mono">${s.rnd}</td>
+        <td class="num mono">${bestHtml}</td>
+        <td class="num mono">${fmtLap(s.avg)}</td>
+        <td class="note-cell">${esc(s.notes)}</td>
+      </tr>
+      ${isOpen ? `<tr class="acc-row"><td colspan="10">${buildSessAccordionHtml(s)}</td></tr>` : ''}
+    `;
+  }).join('');
+
+  $('#sessionsTable').innerHTML = `
+    <table>
+      <thead><tr><th>Datum</th><th>Strecke</th><th>Lauf</th><th>Fahrer</th><th class="ctr">Kart</th><th class="ctr">Pos</th><th class="ctr">Rnd</th><th class="num">Bestzeit</th><th class="num">Schnitt</th><th>Notiz</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+  `;
+}
+
+/* ---------- 8. 9:16 Story Card PNG Export ---------- */
+function exportKartingPNG() {
+  const W = 1080, H = 1920;
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const ctx = cv.getContext('2d');
+  const yr = activeYear;
+  const sess = curSessions();
+  const huy = sess.filter(s => s.driver === 'Huy');
+  const tracks = curTracks();
+  const huyLaps = huy.reduce((a, s) => a + s.rnd, 0);
+  const huyP1 = huy.filter(s => s.pos === 1).length;
+  const huyPod = huy.filter(s => s.pos <= 3).length;
+  const h2h = computeOverallH2H(sess);
+  const cleanHuy = huy.filter(s => s.clean && s.clean.sd > 0);
+  const bestSD = cleanHuy.length ? Math.min(...cleanHuy.map(s => s.clean.sd)) : null;
+
+  const bg = ctx.createLinearGradient(0, 0, W, H);
+  bg.addColorStop(0, '#070C0A'); bg.addColorStop(0.55, '#0F1713'); bg.addColorStop(1, '#09120E');
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = '#24332B'; ctx.lineWidth = 3; ctx.strokeRect(36, 36, W - 72, H - 72);
+
+  ctx.fillStyle = '#F3AE3F'; ctx.font = '600 24px "IBM Plex Mono", monospace';
+  ctx.fillText('NGUYEN TUAN HUY DO · KARTING PASSPORT', 76, 118);
+  ctx.fillStyle = '#F3F0E6'; ctx.font = '800 104px "Big Shoulders Display", "Arial Narrow", sans-serif';
+  ctx.fillText(yr ? `KARTING ${yr}` : `ALL-TIME ${META.year_min}–${META.year_max}`, 76, 224);
+
+  ctx.font = '800 78px "Big Shoulders Display", "Arial Narrow", sans-serif';
+  ctx.fillStyle = '#5DBD86'; ctx.fillText(`${huy.length} LÄUFE.`, 76, 330);
+  ctx.fillStyle = '#F3AE3F'; ctx.fillText(`${huyLaps} RUNDEN.`, 420, 330);
+  ctx.fillStyle = '#F3F0E6'; ctx.fillText(`${tracks.length} STRECKEN.`, 76, 412);
+  ctx.fillStyle = '#AEB9B1'; ctx.font = '500 22px "IBM Plex Mono", monospace';
+  ctx.fillText(`${sess.length} GRUPPEN-SESSIONS · ${sess.reduce((a, s) => a + s.laps.length, 0)} EINZELRUNDEN`, 76, 462);
+
+  // Track PBs box
+  const bx = 64, by = 508, bw = W - 128, bh = 420;
+  ctx.fillStyle = '#0B130F'; ctx.fillRect(bx, by, bw, bh);
+  ctx.strokeStyle = '#24332B'; ctx.lineWidth = 2; ctx.strokeRect(bx, by, bw, bh);
+  ctx.fillStyle = '#F3AE3F'; ctx.font = '600 20px "IBM Plex Mono", monospace';
+  ctx.fillText('STRECKEN-BESTZEITEN (HUY)', bx + 28, by + 46);
+
+  tracks.slice(0, 3).forEach((t, i) => {
+    const tr = sess.filter(s => s.track === t);
+    const ht = tr.filter(s => s.driver === 'Huy');
+    if (!ht.length) return;
+    const pb = ht.reduce((a, b) => a.best < b.best ? a : b);
+    const grp = tr.reduce((a, b) => a.best < b.best ? a : b);
+    const isBest = grp.driver === 'Huy';
+    const y0 = by + 94 + i * 104;
+    ctx.fillStyle = '#131D18'; ctx.fillRect(bx + 24, y0, bw - 48, 86);
+    ctx.strokeStyle = isBest ? '#5DBD86' : '#24332B'; ctx.lineWidth = 1.5; ctx.strokeRect(bx + 24, y0, bw - 48, 86);
+    ctx.fillStyle = '#F3F0E6'; ctx.font = '800 38px "Big Shoulders Display", sans-serif';
+    ctx.fillText(t.toUpperCase(), bx + 46, y0 + 46);
+    ctx.fillStyle = '#AEB9B1'; ctx.font = '500 18px "IBM Plex Mono", monospace';
+    ctx.fillText(isBest ? `GRUPPEN-BESTZEIT · P${Math.min(...ht.map(s => s.pos))}/${pb.total}` : `GRUPPE: ${fmtLap(grp.best)} (${grp.driver})`, bx + 46, y0 + 74);
+    ctx.fillStyle = isBest ? '#5DBD86' : '#F3AE3F'; ctx.font = '700 38px "IBM Plex Mono", monospace'; ctx.textAlign = 'right';
+    ctx.fillText(fmtLap(pb.best), bx + bw - 46, y0 + 56);
+    ctx.textAlign = 'left';
+  });
+
+  // 6 KPI tiles
+  const tiles = [
+    [String(huyP1), 'P1-SIEGE'],
+    [String(huyPod), 'PODIEN (TOP 3)'],
+    [`${h2h.w}:${h2h.l}`, 'H2H-BILANZ'],
+    [bestSD != null ? `±${bestSD.toFixed(2).replace('.', ',')}s` : '–', 'BESTE KONSTANZ'],
+    [String(new Set(sess.map(s => `${s.date}|${s.track}`)).size), 'RENNTAGE'],
+    [String(new Set(sess.map(s => s.driver)).size), 'FAHRER']
+  ];
+  const tw = (W - 128 - 24) / 3, th = 128;
+  tiles.forEach(([val, lab], idx) => {
+    const cx = 64 + (idx % 3) * (tw + 12), cy = 964 + Math.floor(idx / 3) * (th + 12);
+    ctx.fillStyle = '#131D18'; ctx.fillRect(cx, cy, tw, th);
+    ctx.strokeStyle = '#24332B'; ctx.lineWidth = 1.5; ctx.strokeRect(cx, cy, tw, th);
+    ctx.fillStyle = '#F3AE3F'; ctx.font = '800 56px "Big Shoulders Display", "Arial Narrow", sans-serif';
+    ctx.fillText(val, cx + 22, cy + 68);
+    ctx.fillStyle = '#AEB9B1'; ctx.font = '500 18px "IBM Plex Mono", monospace';
+    ctx.fillText(lab, cx + 22, cy + 104);
+  });
+
+  // Erzgebirgsring evolution bar chart or consistency chart
+  const cx0 = 64, cy0 = 1272, cw = W - 128, ch = 480;
+  ctx.fillStyle = '#0B130F'; ctx.fillRect(cx0, cy0, cw, ch);
+  ctx.strokeStyle = '#24332B'; ctx.lineWidth = 2; ctx.strokeRect(cx0, cy0, cw, ch);
+  ctx.fillStyle = '#F3AE3F'; ctx.font = '600 20px "IBM Plex Mono", monospace';
+  ctx.fillText('HUY · BESTZEITEN-VERLAUF', cx0 + 28, cy0 + 46);
+
+  const plot = huy.slice(-10);
+  if (plot.length) {
+    const maxB = Math.max(...plot.map(s => s.best));
+    const minB = Math.min(...plot.map(s => s.best)) * 0.9;
+    const pL = cx0 + 44, pR = cx0 + cw - 44, pT = cy0 + 96, pB = cy0 + ch - 78;
+    const step = (pR - pL) / plot.length, bw2 = Math.min(58, step * 0.58);
+    plot.forEach((s, i) => {
+      const x = pL + i * step + (step - bw2) / 2;
+      const frac = (s.best - minB) / Math.max(1, maxB - minB);
+      const barH = Math.max(24, frac * (pB - pT));
+      ctx.fillStyle = s.pos === 1 ? '#5DBD86' : '#F3AE3F';
+      ctx.fillRect(x, pB - barH, bw2, barH);
+      ctx.fillStyle = '#F3F0E6'; ctx.font = '600 16px "IBM Plex Mono", monospace'; ctx.textAlign = 'center';
+      ctx.fillText(s.best < 60 ? s.best.toFixed(1) : fmtLap(s.best).slice(0, 6), x + bw2 / 2, pB - barH - 10);
+      ctx.fillStyle = '#AEB9B1'; ctx.font = '500 16px "IBM Plex Mono", monospace';
+      ctx.fillText(s.track.slice(0, 3) + ' ' + s.run.replace('Lauf ', 'L'), x + bw2 / 2, pB + 28);
+      ctx.fillText(s.date.slice(2, 4), x + bw2 / 2, pB + 52);
+    });
+    ctx.textAlign = 'left';
+  }
+
+  ctx.fillStyle = '#6E7D73'; ctx.font = '500 20px "IBM Plex Mono", monospace';
+  ctx.fillText('huydovisuals.github.io/karting', 76, 1852);
+  ctx.textAlign = 'right';
+  ctx.fillText(META.stand.toUpperCase(), W - 76, 1852);
+  ctx.textAlign = 'left';
+
+  const a = document.createElement('a');
+  a.download = `Karting_Passport_${yr || 'All-Time'}.png`;
+  a.href = cv.toDataURL('image/png');
+  a.click();
+}
+$('#btn-export-png').addEventListener('click', exportKartingPNG);
+
+/* ---------- Render All ---------- */
+function renderAll() {
+  renderYearBar();
+  renderHero();
+  renderTrackCards();
+  renderInsights();
+  initComparisonControls();
+  renderComparison();
+  renderTrackTabs();
+  renderTrackChart();
+  initSDDriver();
+  renderConsistencyChart();
+  renderDriversTable();
+  initSessionFilters();
+  renderSessions();
+}
+
+// Pre-open 1 signature duel row so the inline lap-by-lap accordion is immediately discoverable
+cmpOpenKeys.add('2022-09-24|Erzgebirgsring|Lauf 3');
+renderAll();
+</script>
+
+</body>
+</html>
